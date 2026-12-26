@@ -4,13 +4,13 @@
 |---|---|
 | **Title** | ForkliftGuard — Agent Governance and Engineering Execution Rules |
 | **Filename** | `AGENTS.md` |
-| **Version** | `1.0.1` |
+| **Version** | `1.0.2` |
 | **Date** | `2026-12-26` |
 | **Status** | Draft — Engineering Review Required |
 | **Project** | ForkliftGuard |
 | **Scope** | All AI coding agents, reviewers, integrators, and verification agents |
 | **Document Owner** | Principal Integrator / Engineering Orchestrator (`Agent 0`) |
-| **Source Documents** | [docs/PRD.md](docs/PRD.md) (v1.2.0); [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) (v1.1.1-provisional); [docs/TECHNICAL_SPECIFICATION.md](docs/TECHNICAL_SPECIFICATION.md) (v1.0.1); [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) (v1.0.1); [docs/TESTING_AND_VALIDATION.md](docs/TESTING_AND_VALIDATION.md) (v1.0.1); [docs/DECISIONS.md](docs/DECISIONS.md) (v1.0.1) |
+| **Source Documents** | [docs/PRD.md](docs/PRD.md) (v1.2.1); [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) (v1.1.3-provisional); [docs/TECHNICAL_SPECIFICATION.md](docs/TECHNICAL_SPECIFICATION.md) (v1.0.3); [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) (v1.0.3); [docs/TESTING_AND_VALIDATION.md](docs/TESTING_AND_VALIDATION.md) (v1.0.3); [docs/DECISIONS.md](docs/DECISIONS.md) (v1.0.3) |
 
 ### Revision History
 
@@ -18,6 +18,7 @@
 |---|---|---|---|
 | `1.0.0` | `2026-12-25` | Principal Architect & Multi-Agent Orchestrator | Initial master agent-governance document establishing roles, boundaries, 19-phase execution, safety invariants, handoffs, and release audit rules. |
 | `1.0.1` | `2026-12-26` | Principal Integrator (`Agent 0`) | Added `docs/DECISIONS.md` (`FG-DEC-*`) to governing documents and hierarchy; replaced `file:///` links with repository-relative links; synchronized document version references. |
+| `1.0.2` | `2026-12-26` | Principal Integrator (`Agent 0`) | Synchronized governing document version references to the post-correction baseline (`PRD` v1.2.1, `ARCH` v1.1.3-provisional, `TECH`/`PLAN`/`T&V`/`DECISIONS` v1.0.3). |
 
 ---
 
