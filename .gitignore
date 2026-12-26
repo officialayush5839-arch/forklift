@@ -1,0 +1,70 @@
+# ForkliftGuard .gitignore
+
+# Python & virtual environments
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Local SQLite databases, WAL/SHM, and backups (preserve schema/migration docs)
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.db.bak
+*.sqlite.bak
+data/*
+!data/.gitkeep
+
+# Biometric data, enrollment photos, embeddings, and local test datasets
+data/faces/
+data/enrollment/
+data/embeddings/
+data/templates/
+data/datasets/
+*.npy
+*.npz
+*.embedding
+*face_templates_export*
+*biometric_export*
+
+# Secrets, local configuration, and private keys (preserve .env.example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*secret*
+*credentials*
+*token*
+
+# Logs, temporary exports, and local hardware artifacts
+logs/
+*.log
+tmp/
+temp/
+*.tmp
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
