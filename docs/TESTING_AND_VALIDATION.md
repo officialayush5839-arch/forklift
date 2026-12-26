@@ -4,11 +4,11 @@
 |---|---|
 | **Title** | ForkliftGuard — Testing and Validation Strategy |
 | **Filename** | `TESTING_AND_VALIDATION.md` |
-| **Version** | `1.0.1` |
+| **Version** | `1.0.3` |
 | **Date** | `2026-12-26` |
 | **Status** | Draft — Engineering Review Required |
 | **Project** | ForkliftGuard |
-| **Related Documents** | [PRD.md](PRD.md) (v1.2.0); [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.1-provisional); [TECHNICAL_SPECIFICATION.md](TECHNICAL_SPECIFICATION.md) (v1.0.1); [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) (v1.0.1); [DECISIONS.md](DECISIONS.md) (v1.0.1); [AGENTS.md](../AGENTS.md) (v1.0.1) |
+| **Related Documents** | [PRD.md](PRD.md) (v1.2.1); [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.3-provisional); [TECHNICAL_SPECIFICATION.md](TECHNICAL_SPECIFICATION.md) (v1.0.3); [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) (v1.0.3); [DECISIONS.md](DECISIONS.md) (v1.0.3); [AGENTS.md](../AGENTS.md) (v1.0.2) |
 | **Document Purpose** | Define the progressive, evidence-driven testing, verification, and validation strategy across all 19 implementation phases and 4 environments. |
 | **Scope** | Software, AI/CV, biometric accuracy, liveness, API/DB/dashboard, cybersecurity, RPi 5 benchmarking, hardware-bench, and readiness for controlled vehicle validation. |
 | **Intended Audience** | Software, AI/ML, Embedded/RPi, Industrial Automation, Cybersecurity, QA Engineers, Independent Reviewers, and OEM/Safety Authorities. |
@@ -22,6 +22,8 @@
 |---|---|---|---|
 | `1.0.0` | `2026-12-25` | Test Architecture & Verification Team | Initial complete 25-section Testing and Validation Strategy covering Phases 0–18, `SAFETY-001`–`012`, Gates A–I, and `TEST-*` traceability. |
 | `1.0.1` | `2026-12-26` | QA & Verification Lead | Aligned Section 10 and all safety references to authoritative `AGENTS.md` `SAFETY-001`–`SAFETY-015` (with planned `test_safety_001_*`–`015_*` test mapping); replaced `DEC-*` with canonical `FG-DEC-*`; replaced `file:///` links; added SQLite `PRAGMA synchronous=FULL;` validation. |
+| `1.0.2` | `2026-12-26` | QA & Verification Lead | Post-audit corrections (`HIGH-002`, `LOW-001`): added 6-tier verification vs. execution status table, explicit phase-mandatory test execution rules, and canonical `TEST-*` ID migration mapping table. |
+| `1.0.3` | `2026-12-26` | QA & Verification Lead | Added explicit 1-to-1 Canonical Test ID Specification Index in Section 18 (`TEST-UNIT-AUTH-01`, `TEST-SEC-001`–`012`, `TEST-FAULT-001`–`013`, `TEST-ACC-001`–`022`) so all cross-document references resolve directly; synchronized Document Control source versions. |
 
 ---
 
@@ -107,7 +109,7 @@ Accordingly, validation is **progressive and evidence-driven**: passing laptop t
 | `REQ-AI-001` | Face detection & 5-pt landmarks (`FR-003`) | PRD / TechSpec `5.2` | `MOD-DET` | `TEST-AI-001` | Unit, AI | Accurate 0/1/multi-face & landmarks | Detection benchmark | `Not Run` |
 | `REQ-AI-002` | Continuous `track_id` & same-track/frame binding | Arch `6.3` / TechSpec `5.3` | `MOD-TRK`, `MOD-LIV` | `TEST-AI-002`, `TEST-INT-003` | Unit, Integration | Track swap/loss invalidates evidence | Track-swap test log | `Not Run` |
 | `REQ-AI-003` | Quality gate after tracking, before alignment (`FR-004`) | PRD / TechSpec `5.4` | `MOD-QUA` | `TEST-AI-003` | Unit, AI | Poor frames rejected before recognition | Quality rejection log | `Not Run` |
-| `REQ-AI-004` | All-enrolled recognition, margin, `Inactive` check (`FR-006`, `FR-008`) | PRD / TechSpec `5.6`, `5.9` | `MOD-REC`, `MOD-REPO` | `TEST-AI-004`, `TEST-SEC-005` | Unit, AI, Security | Active matched; unknown/inactive denied | FAR/FRR & `TC-03` log | `Not Run` |
+| `REQ-AI-004` | All-enrolled recognition, margin, `Inactive` check (`FR-006`, `FR-008`) | PRD / TechSpec `5.6`, `5.9` | `MOD-REC`, `MOD-REPO` | `TEST-AI-004`, `TEST-SEC-005` | Unit, AI, Security | Active matched; unknown/inactive denied | FAR/FRR & `TEST-ACC-003` log | `Not Run` |
 | `REQ-AI-005` | Dedicated anti-spoofing on same track/frames (`FR-009`) | PRD / TechSpec `5.7` | `MOD-LIV` | `TEST-LIVE-001`–`008` | AI, Security | Print/phone/video spoofs rejected | APCER/BPCER report | `Not Run` |
 | `REQ-FUNC-002` | Unbounded enrollment & permanent non-reusable IDs (`FR-005`, `FR-015`) | PRD / TechSpec `5.8` | `MOD-ENR`, `MOD-REPO` | `TEST-UNIT-008`, `TEST-INT-002` | Unit, Integration | IDs never reused; templates purged on delete | DB audit log | `Not Run` |
 | `REQ-AUTH-001` | 11-state deterministic FSM (`DENIED` vs `EXPIRED`) (`FR-010`, `FR-011`, `FR-023`) | PRD / Arch `8` / TechSpec `5.10` | `MOD-AUTH`, `MOD-SESS` | `TEST-AUTH-001`–`010` | Unit, System | Deterministic transitions; fail-closed | FSM matrix report | `Not Run` |
@@ -240,12 +242,12 @@ Accordingly, validation is **progressive and evidence-driven**: passing laptop t
 2. **Validation Objective:** Verify SFace embedding extraction, all-enrolled matching, margin rejection, `Inactive` denial, and threshold calibration.
 3. **Components Under Test:** `MOD-REC`, `MOD-REPO` matching.
 4. **Unit Tests:** `TEST-UNIT-REC-01` (L2 norm, cosine similarity, $S_1 - S_2$ margin).
-5. **Integration Tests:** `TEST-AI-004` (genuine, unknown, similar-looking, inactive, multi-template, max-operator-count `TC-22`).
+5. **Integration Tests:** `TEST-AI-004` (genuine, unknown, similar-looking, inactive, multi-template, max-operator-count `TEST-ACC-022`).
 6. **Negative Tests:** Unknown (`REC_001`), ambiguous (`REC_002`), `Inactive` (`AUT_001`), empty DB, version mismatch (`REC_004`).
 7. **Failure & Recovery Tests:** Model missing/corrupt (`REC_003`) -> `ERROR`.
 8. **Security & Safety Tests:** Inactive operators never authorized; thresholds calibrated on extended impostor set (not 4 people alone).
 9. **Expected Results:** Separate FAR, FRR, GAR, ROC/EER, and latency reported (`TBD — requires engineering approval` targets).
-10. **Required Evidence:** Calibration report, `TEST-AI-004` & `TC-03` logs.
+10. **Required Evidence:** Calibration report, `TEST-AI-004` & `TEST-ACC-003` logs.
 11. **Entry Criteria:** `PH-05`, `PH-06` complete.
 12. **Exit Criteria:** Reproducible identity evidence & calibration report complete.
 13. **Blocking Conditions:** Filtering out `Inactive` before matching; hardcoded uncalibrated threshold claimed as production-ready.
@@ -261,7 +263,7 @@ Accordingly, validation is **progressive and evidence-driven**: passing laptop t
 7. **Failure & Recovery Tests:** Liveness model fault/timeout (`LIV_004`) -> fail-closed.
 8. **Security & Safety Tests:** No blink-only detector; mismatching track/session rejected.
 9. **Expected Results:** APCER/BPCER measured (`TBD — requires engineering approval`); zero cross-track acceptance.
-10. **Required Evidence:** Spoof attack-test report, `IT-03` logs.
+10. **Required Evidence:** Spoof attack-test report, `TEST-INT-003` logs.
 11. **Entry Criteria:** `PH-04`, `PH-05` complete.
 12. **Exit Criteria:** **Gate C `GO`** (completes `PH-04`–`PH-08`).
 13. **Blocking Conditions:** Blink-only liveness; mismatched track/frame acceptance.
@@ -333,7 +335,7 @@ Accordingly, validation is **progressive and evidence-driven**: passing laptop t
 
 ### Phase 13 — Full Laptop Integration and Acceptance Testing
 1. **Phase Name:** Full Laptop Integration and Acceptance Testing (`PH-13`)
-2. **Validation Objective:** Prove Environment A (Laptop) passes complete end-to-end acceptance (`TC-01`–`TC-22` adapted for simulator).
+2. **Validation Objective:** Prove Environment A (Laptop) passes complete end-to-end acceptance (`TEST-ACC-001`–`TEST-ACC-022` adapted for simulator).
 3. **Components Under Test:** Complete Environment A system.
 4. **Unit Tests:** Full `TEST-UNIT-*` green.
 5. **Integration Tests:** Full `TEST-INT-*` & `TEST-SYS-*` green.
@@ -387,7 +389,7 @@ Accordingly, validation is **progressive and evidence-driven**: passing laptop t
 5. **Integration Tests:** `TEST-HW-001`–`006` (start request, ack, single-use consumption, `forklift_running` transitions).
 6. **Negative Tests:** Duplicate/stale command rejection, `RUNNING_STATE_UNKNOWN` blocks new start.
 7. **Failure & Recovery Tests:** Pi crash before consumption (controller still expires TTL), Pi crash after consumption (`RUNNING` uninterrupted), controller comm loss & restart, power failure.
-8. **Security & Safety Tests:** `SAFETY-001`–`009`, `SAFETY-011`, `SAFETY-012`, parallel override bench check (`TC-20`), electrical isolation verification.
+8. **Security & Safety Tests:** `SAFETY-001`–`009`, `SAFETY-011`, `SAFETY-012`, parallel override bench check (`TEST-ACC-020`), electrical isolation verification.
 9. **Expected Results:** 100% of approved bench test cases pass; zero running-state interruptions.
 10. **Required Evidence:** Hardware-Bench Validation Report (`TEST-ACC-BENCH`).
 11. **Entry Criteria:** Gate F `GO` + qualified electrical engineering review.
@@ -622,6 +624,40 @@ Verify air-gapped execution (Wi-Fi/Ethernet disabled) across: cold boot, local c
 
 *No test may be marked `Pass` without retained execution evidence and reviewer verification.*
 
+### Verification & Validation Status Distinction (`HIGH-002`)
+
+*(Planned `TEST-*` specifications are NEVER evidence that executable tests exist or have passed. Current `PH-00` baseline: Python implementation = **Not started**; Executable software tests = **Not implemented** (`0` `.py` files); `pytest` execution = **Not performed**; Hardware validation = **Pending**.)*
+
+| Validation Tier | Description | Current `PH-00` Status | Phase Mandatory |
+|---|---|---|---|
+| **1. Documentation Verification** | Cross-document consistency, safety traceability, and link/schema audits | **Performed** (`PH-00` Audit & Correction) | `PH-00` (Gate A) |
+| **2. Planned Test Specifications** | Documented `TEST-*` cases in this strategy | **Documented** (Spec only; not executable proof) | `PH-00` (Gate A) |
+| **3. Implemented Executable Tests** | Real `pytest` modules under `tests/` | **Not Implemented** (`0` `.py` files) | `PH-01` (smoke) through `PH-13` |
+| **4. Tests Executed** | Actual `pytest` runs with retained logs & reviewer sign-off | **Not Performed** | Each phase exit `PH-01`–`PH-13` |
+| **5. Hardware Validation** | RPi 5 (`Env B`) & isolated HIL bench (`Env C`) execution | **Pending** | `PH-14`–`PH-16` (Gates F & G) |
+| **6. OEM / Vehicle Validation** | Controlled vehicle tests (`Env D`) after written approvals | **Pending / Blocked on Gate H** | `PH-17`–`PH-18` (Gates H & I) |
+
+### Canonical Test ID Migration Mapping (`LOW-001`)
+
+*(All repository test references are standardized on `TEST-<CAT>-XXX` / `TEST-UNIT-<MOD>-01`. Zero duplicate canonical IDs exist.)*
+
+| Legacy Prefix / Pattern | Canonical `TEST-*` ID | Category |
+|---|---|---|
+| `UT-<MOD>-01` (`ALN`, `API`, `AUTH`, `CAM`, `DB`, `DET`, `ENR`, `HAL`, `LIV`, `LOG`, `PWR`, `QUA`, `REC`, `REPO`, `RUN`, `SESS`, `TRK`) | `TEST-UNIT-<MOD>-01` | Unit Tests |
+| `IT-01` – `IT-09` | `TEST-INT-001` – `TEST-INT-009` | Integration Tests |
+| `ST-01` – `ST-12` | `TEST-SEC-001` – `TEST-SEC-012` | Security Tests |
+| `FT-01` – `FT-13` | `TEST-FAULT-001` – `TEST-FAULT-013` | Fault-Injection & Recovery Tests |
+| `TC-01` – `TC-22` | `TEST-ACC-001` – `TEST-ACC-022` | Acceptance Test Cases |
+
+#### Complete Migrated Test ID Resolution Index
+
+*(Ensures every individual `TEST-*` identifier referenced across `PRD.md`, `SYSTEM_ARCHITECTURE.md`, `TECHNICAL_SPECIFICATION.md`, `IMPLEMENTATION_PLAN.md`, and `DECISIONS.md` maps 1-to-1 to a documented test objective and phase without range ambiguity.)*
+
+- **Unit Test (`TEST-UNIT-AUTH-01`):** Deterministic 13-condition `MOD-AUTH` evaluation, all 11 FSM states, `DENIED` vs. `EXPIRED`, `RUNNING`/`RUNNING_STATE_UNKNOWN` blocking (`PH-09`, Gate D). *(Complements `TEST-UNIT-ALN-01`, `TEST-UNIT-API-01`, `TEST-UNIT-CAM-01`, `TEST-UNIT-DB-01`, `TEST-UNIT-DET-01`, `TEST-UNIT-ENR-01`, `TEST-UNIT-HAL-01`, `TEST-UNIT-LIV-01`, `TEST-UNIT-LOG-01`, `TEST-UNIT-PWR-01`, `TEST-UNIT-QUA-01`, `TEST-UNIT-REC-01`, `TEST-UNIT-REPO-01`, `TEST-UNIT-RUN-01`, `TEST-UNIT-SESS-01`, `TEST-UNIT-TRK-01` in Sec 6.)*
+- **Security Tests (`TEST-SEC-001`–`012`):** `TEST-SEC-001` (printed photo spoof), `TEST-SEC-002` (phone screen spoof), `TEST-SEC-003` (video replay spoof), `TEST-SEC-004` (unauthorized enrollment & admin RBAC), `TEST-SEC-005` (inactive operator denial `OPERATOR_INACTIVE`), `TEST-SEC-006` (ambiguous identity margin `REC_002` rejection), `TEST-SEC-007` (session replay rejection), `TEST-SEC-008` (stale authorization rejection), `TEST-SEC-009` (duplicate start-command rejection), `TEST-SEC-010` (controller comm loss fail-closed), `TEST-SEC-011` (unauthorized API & SQL/schema injection resistance), `TEST-SEC-012` (`POST /api/authentication/start` unreachable `404`/`405` in `vehicle_prod`).
+- **Fault-Injection Tests (`TEST-FAULT-001`–`013`):** `TEST-FAULT-001` (camera disconnect mid-session), `TEST-FAULT-002` (model SHA-256 load failure), `TEST-FAULT-003` (runtime model inference crash/timeout), `TEST-FAULT-004` (SQLite locked/unavailable), `TEST-FAULT-005` (SQLite header corruption & encrypted restore), `TEST-FAULT-006` (`systemd` worker crash `kill -9` & restart), `TEST-FAULT-007` (abrupt Pi power interruption), `TEST-FAULT-008` (controller disconnection), `TEST-FAULT-009` (controller ack timeout), `TEST-FAULT-010` (`forklift_running` signal loss -> `RUNNING_STATE_UNKNOWN`), `TEST-FAULT-011` (controller TTL expiry while Pi disconnected), `TEST-FAULT-012` (power-mgmt auto-restart failure simulation & recovery), `TEST-FAULT-013` (post-reboot zero stale-authorization reuse).
+- **Acceptance Test Cases (`TEST-ACC-001`–`022`, aligned 1:1 with `PRD.md` Sec 23):** `TEST-ACC-001` (registered active operator match), `TEST-ACC-002` (unknown operator rejection), `TEST-ACC-003` (inactive operator denial), `TEST-ACC-004` (no detected face timeout), `TEST-ACC-005` (multi-face rejection), `TEST-ACC-006` (poor lighting quality gate), `TEST-ACC-007` (blurry frame rejection), `TEST-ACC-008` (head pose tolerance bounds), `TEST-ACC-009` (safety glasses/PPE tolerance), `TEST-ACC-010` (printed photo PAD rejection), `TEST-ACC-011` (phone screen PAD rejection), `TEST-ACC-012` (video replay PAD rejection), `TEST-ACC-013` (camera disconnect `ERROR`), `TEST-ACC-014` (missing/corrupt model `ERROR`), `TEST-ACC-015` (locked/corrupt DB `ERROR`), `TEST-ACC-016` (controller comm loss `ERROR`), `TEST-ACC-017` (sudden power interruption & clean boot), `TEST-ACC-018` (unused authorization `EXPIRED`), `TEST-ACC-019` (duplicate/replayed auth rejection), `TEST-ACC-020` (supervisor emergency override key switch & OEM intact), `TEST-ACC-021` (low battery warning, safe shutdown & system-off block), `TEST-ACC-022` (max expected operator scale `TBD` accuracy/latency benchmark).
+
 ---
 
 ## Section 19 — Defect Severity and Failure Classification
@@ -658,17 +694,17 @@ Each gate requires `Entry Criteria`, `Required Evidence`, `Approvals`, `Zero Blo
 | `2` | Core Application Foundation | Startup, config, log redaction | Gate B | Health & redaction logs | Agent 0 + Adv. Reviewer | `TBD` |
 | `3` | Camera Management & Frame Acquisition | Capture, stale, disconnect | Gate B | `TEST-UNIT-CAM-01`, `TEST-REC-001` | Agent 0 + Adv. Reviewer | `TBD` |
 | `4` | Face Detection & Face Tracking | Detection, `track_id`, swap/loss | Gate C | `TEST-AI-001`, `TEST-AI-002` | Agent 1 + Adv. Reviewer | `TBD` |
-| `5` | Frame Quality & Face Preprocessing | Quality gate & alignment parity | Gate C | `TEST-AI-003`, `UT-ALN-01` | Agent 1 + Agent 2 | `TBD` |
-| `6` | Operator Enrollment & Biometric DB | Unbounded enroll, IDs, WAL, delete | Gate C | `UT-ENR-01`, `UT-DB-01` | Agent 2/5 + Adv. Reviewer | `TBD` |
+| `5` | Frame Quality & Face Preprocessing | Quality gate & alignment parity | Gate C | `TEST-AI-003`, `TEST-UNIT-ALN-01` | Agent 1 + Agent 2 | `TBD` |
+| `6` | Operator Enrollment & Biometric DB | Unbounded enroll, IDs, WAL, delete | Gate C | `TEST-UNIT-ENR-01`, `TEST-UNIT-DB-01` | Agent 2/5 + Adv. Reviewer | `TBD` |
 | `7` | Face Recognition & Identity Matching | All-enrolled match, calibration | Gate C | `TEST-AI-004`, FAR/FRR report | Agent 2/7 + Adv. Reviewer | `TBD` |
 | `8` | Liveness & Presentation-Attack Detection | PAD attacks & same-track binding | Gate C | `TEST-LIVE-*`, `TEST-INT-003` | Agent 3 + Adv. Reviewer | `TBD` |
 | `9` | Auth Session & Deterministic Auth Engine | 11-state FSM & 13 conditions | Gate D | `TEST-AUTH-001`–`011` | Agent 4 + Adv. Reviewer | `TBD` |
-| `10` | HAL & Software Ignition Simulator | Simulator, `forklift_running`, expiry | Gate E | `IT-04/05/07`, `UT-RUN-01` | Agent 6 + Agent 7 | `TBD` |
-| `11` | Database, API & Admin Dashboard | API RBAC, `vehicle_prod` block, UI | Gate E | `TEST-SEC-012`, `IT-08` | Agent 4/5 + Adv. Reviewer | `TBD` |
+| `10` | HAL & Software Ignition Simulator | Simulator, `forklift_running`, expiry | Gate E | `TEST-INT-004/05/07`, `TEST-UNIT-RUN-01` | Agent 6 + Agent 7 | `TBD` |
+| `11` | Database, API & Admin Dashboard | API RBAC, `vehicle_prod` block, UI | Gate E | `TEST-SEC-012`, `TEST-INT-008` | Agent 4/5 + Adv. Reviewer | `TBD` |
 | `12` | Security, Privacy & Reliability Hardening | `TEST-SEC-*` & DB recovery | Gate E | Hardening & privacy reports | Agent 5 + Adv. Reviewer | `TBD` |
-| `13` | Full Laptop Integration & Acceptance | End-to-end Env A `TC-01`–`22` | Gate E | `TEST-ACC-ENV-A` report | Agent 7 + Adv. Reviewer | `TBD` |
+| `13` | Full Laptop Integration & Acceptance | End-to-end Env A `TEST-ACC-001`–`22` | Gate E | `TEST-ACC-ENV-A` report | Agent 7 + Adv. Reviewer | `TBD` |
 | `14` | RPi 5 Hardware Prep & Benchmarking | ARM64 runtimes, CPU/RAM/thermal | Gate F | `TEST-PERF-001` report | Agent 6/7 + Adv. Reviewer | `TBD` |
-| `15` | RPi App Deployment & Recovery | `systemd`, offline, auto-restart | Gate F | `TEST-REC-006`–`008`, `IT-09` | Agent 6 + Adv. Reviewer | `TBD` |
+| `15` | RPi App Deployment & Recovery | `systemd`, offline, auto-restart | Gate F | `TEST-REC-006`–`008`, `TEST-INT-009` | Agent 6 + Adv. Reviewer | `TBD` |
 | `16` | Approved Hardware-Bench Integration | Isolated controller, `SAFETY-*` | Gate G | `TEST-ACC-BENCH` report | Agent 6 + Elec + Safety | `TBD` |
 | `17` | Controlled Vehicle Integration Readiness | OEM/elec/safety approval audit | Gate H | Signed approval dossier | OEM + Safety + Agent 0 | `TBD` |
 | `18` | Controlled Vehicle Validation & Handover | Approved vehicle tests & runbooks | Gate I | `TEST-ACC-VEH-01` & sign-offs | Adv. Reviewer + OEM/Safety | `TBD` |
@@ -689,13 +725,13 @@ Each gate requires `Entry Criteria`, `Required Evidence`, `Approvals`, `Zero Blo
 
 | Decision ID | Open Decision | Why It Matters | Required Owner | Required Evidence | Blocks Which Gate | Status |
 |---|---|---|---|---|---|---|
-| `OVD-01` | Maximum supported enrolled operators | Governs scale latency & FAR | Site Ops / AI | Scale benchmark (`TC-22`) | Gate E / F | `TBD` |
+| `OVD-01` | Maximum supported enrolled operators | Governs scale latency & FAR | Site Ops / AI | Scale benchmark (`TEST-ACC-022`) | Gate E / F | `TBD` |
 | `OVD-02` | Recognition threshold & FAR/FRR limits | Security vs usability balance | AI / Safety / Product | ROC/DET calibration report | Gate C / E | `TBD` |
 | `OVD-03` | Liveness threshold & PAD test coverage | Spoof resistance | AI / Security | APCER/BPCER spoof report | Gate C / E | `TBD` |
 | `OVD-04` | Max auth duration & controller TTL | Crank window & UX | Product / Ind. Eng | Timing & bench validation | Gate D / G | `TBD` |
 | `OVD-05` | `forklift_running` electrical specs & fault behavior | Consumption & safety locking | Industrial Eng / OEM | Schematic & HIL test | Gate G / H | `TBD` |
 | `OVD-06` | RPi thermal, CPU, RAM, startup & recovery limits | Sustained edge reliability | Embedded / RPi Eng | Phase 14/15 benchmark | Gate F | `TBD` |
-| `OVD-07` | Power-mgmt restart & backup battery capacity | Weekend drain & clean recovery | Embedded / Elec Eng | Bench discharge & `FT-12` | Gate F / G | `TBD` |
+| `OVD-07` | Power-mgmt restart & backup battery capacity | Weekend drain & clean recovery | Embedded / Elec Eng | Bench discharge & `TEST-FAULT-012` | Gate F / G | `TBD` |
 | `OVD-08` | Electric forklift compatibility | Traction-enable vs starter circuit | Industrial Eng / OEM | OEM study (`FG-DEC-029`) | Gate H | `TBD` |
 | `OVD-09` | Post-start driver-change requirements | v1.0 known limitation ("Proposed, to be confirmed") | Product / Safety | Risk & policy sign-off | Gate H | `TBD` |
 | `OVD-10` | Biometric retention/deletion & OEM/override procedures | Legal & operational compliance | Legal / Safety / OEM | Policy & test procedure | Gate H / I | `TBD` |
@@ -706,7 +742,7 @@ Each gate requires `Entry Criteria`, `Required Evidence`, `Approvals`, `Zero Blo
 
 - [ ] Source documents (`PRD`, `SYSTEM_ARCHITECTURE`, `TECHNICAL_SPECIFICATION`, `IMPLEMENTATION_PLAN`) consistent.
 - [ ] All requirements mapped in Section 5 traceability matrix.
-- [ ] Unit (`UT-*`/`TEST-UNIT-*`) and integration (`TEST-INT-*`) tests executed with retained evidence.
+- [ ] Unit (`TEST-UNIT-*`/`TEST-UNIT-*`) and integration (`TEST-INT-*`) tests executed with retained evidence.
 - [ ] Vision models evaluated on RPi 5 (no laptop-to-Pi extrapolation).
 - [ ] Recognition (full gallery, `Inactive` denied) and liveness (same `track_id`/frames) validated.
 - [ ] Authorization FSM (`DENIED` vs `EXPIRED`) and all 13 conditions verified.
