@@ -11,8 +11,8 @@
 | Field | Value |
 |---|---|
 | **Document ID** | FG-PRD-001 |
-| **Version** | 1.1.0 |
-| **Date** | 2026-12-24 |
+| **Version** | 1.2.0 |
+| **Date** | 2026-12-26 |
 | **Status** | Draft (Pending Engineering & OEM Review) |
 | **Author(s)** | Senior Product Manager / AI-ML Architect / Embedded & Industrial Automation Engineering |
 | **Reviewers** | TBD (Embedded Systems Lead, Industrial Safety Engineer, Forklift OEM Representative, Security Lead) |
@@ -24,6 +24,7 @@
 |---|---|---|---|
 | 1.0.0 | 2026-12-24 | Product & Systems Engineering | Initial complete engineering-grade PRD covering all 30 required sections, functional/non-functional requirements, safety interlocks, and 12-phase roadmap. |
 | 1.1.0 | 2026-12-24 | Product & Systems Engineering | Removed fixed 4-operator/slot limit in favor of unbounded enrollment with permanent non-reusable IDs; updated matching to check all enrolled operators before Active status; added physical supervisor emergency override key switch; added backup battery/charging/safe-shutdown power architecture and open questions; documented post-start driver change as "Proposed, to be confirmed"; refined FSM so verification timeouts use `DENIED` and `EXPIRED` is strictly for unused authorizations; updated `OBJ-01` to a measurable FAR limit (TBD). |
+| 1.2.0 | 2026-12-26 | Product & Systems Engineering | Aligned Development Roadmap (Section 25) to exact Phases 0–18 from `IMPLEMENTATION_PLAN.md`; added explicit requirements `FR-024`–`FR-029` and open question `OQ-19` (same-track recognition/liveness binding, isolated `forklift_running` input, independent controller expiry, parallel-only supervisor override, automatic RPi restart, `vehicle_prod` API restriction, and electric forklift compatibility); added canonical `SAFETY-*` and `FG-DEC-*` traceability. |
 
 ---
 
@@ -238,6 +239,7 @@ ForkliftGuard is architected as a modular, offline-first edge application compos
   - Replayed video attacks (held phone/tablet playing recorded operator video).
   - Other relevant presentation attacks (e.g., cutouts/masks as applicable to threat model).
 - Liveness verification MUST run on valid detected face frames and produce a pass/fail + confidence score logged per session.
+- **Same-Track Recognition and Liveness Binding (`SAFETY-007`, `FG-DEC-004`):** Recognition and liveness evidence MUST correspond to the **same tracked face (`track_id`)** and the **same authentication session**. Evidence from different face tracks MUST NEVER be combined. If the track changes or is lost beyond the configured tolerance (`TBD`), previous verification evidence becomes invalid and verification MUST restart using a new valid evidence sequence. Recognition success alone or liveness success alone MUST NEVER grant authorization.
 
 ---
 
@@ -323,18 +325,21 @@ Every authentication session MUST follow this deterministic state machine:
 
 1. **Isolated Ignition-Request Sensing:** Ignition start requests MUST be sensed through an electrically isolated input interface (e.g., opto-isolated digital input rated for forklift battery transients).
 2. **Approved Start-Authorization Controller:** Start permission MUST be transmitted to an approved, industrial-grade interlock controller/relay module over a defined interface with hardware-level electrical protection (flyback diodes, transient voltage suppression, galvanic isolation, fusing).
-3. **Short-Lived Authorization & Anti-Replay:** Authorization commands MUST carry a session/sequence identifier and short TTL. The controller MUST reject stale, expired, or duplicate commands.
-4. **Fault & Communication Monitoring:** Heartbeat/health status between the RPi 5 and the interlock controller MUST be monitored. Loss of communication MUST prevent new start authorizations.
-5. **Power, Backup Battery, and Off-State Behavior:**
+3. **Short-Lived Authorization, Independent Controller Expiry & Anti-Replay (`SAFETY-002`, `FG-DEC-006`):** Start authorization is short-lived (`TBD` duration), single-use, and session-bound. **Expiry MUST be enforced independently by the controller itself** so expiry remains effective even if the Raspberry Pi crashes, loses power, or becomes unresponsive. The application cannot be the sole enforcement mechanism. Expiry applies only to an unconsumed authorization and MUST NEVER stop an already-running forklift. The controller MUST reject stale, expired, or duplicate commands.
+4. **Isolated `forklift_running` Hardware Interface (`SAFETY-003`, `SAFETY-004`, `FG-DEC-007`):** An isolated vehicle-status hardware input (`forklift_running`) MUST determine whether the forklift is already running and detect when a start authorization has been consumed. While the forklift is running, new authentication/start requests MUST be ignored. When running-state is unknown or the signal is lost/invalid, the system MUST treat it as unsafe for granting new authorization and NEVER issue a new start. *(Electrical signal details remain subject to qualified engineering and OEM approval.)*
+5. **Power, Backup Battery, Safe Shutdown, Automatic Restart & Off-State Behavior (`SAFETY-011`, `SAFETY-012`, `FG-DEC-011`):**
    - In Environment B, the Raspberry Pi 5 stays powered using a dedicated **backup battery** that recharges from the forklift while the forklift runs.
    - Power electronics MUST include **protected charging and voltage conversion** (over-voltage, reverse-polarity, surge/load-dump, and short-circuit protection).
    - The system MUST monitor battery state, issue a **low-battery warning**, and perform a **safe shutdown** before critical depletion to prevent SQLite corruption.
+   - Power-management hardware MUST **automatically restart the Raspberry Pi after stable power returns**, without interfering with an already-running forklift; hardware and recovery validation are required (`FG-DEC-024`).
    - **If the system is off** (powered down, depleted, or unbooted), **no normal start authorization may be granted** (fail-closed), except via the physical Supervisor Emergency Override below.
    - A **maximum wait at ignition (`TBD` seconds)** MUST be enforced so the operator is not left waiting indefinitely during a fault or slow boot.
-6. **Supervisor Emergency Override (Physical Key Switch):**
-   - A **physical key switch**, held **only by an authorized supervisor**, MUST be provided to allow starting the forklift when the face authentication system itself has failed (including when the Raspberry Pi is completely off).
-   - The override MUST **skip only the facial authentication check** and MUST **NEVER bypass** any OEM/manufacturer safety systems (seat switch, seatbelt, neutral-start, e-stop, braking).
+6. **Parallel-Only Supervisor Emergency Override (`SAFETY-008`, `SAFETY-011`, `FG-DEC-028`):**
+   - A **physical key switch**, held **only by an authorized supervisor**, MUST operate **strictly in parallel with the authorization controller only** to allow starting when the face authentication system itself has failed (including when the Raspberry Pi is off).
+   - It MUST NOT bypass OEM safety interlocks, disable emergency-stop functionality, defeat seat-switch or operator-presence requirements, bypass parking-brake logic, directly energize high-current circuits, or create an alternate unsafe vehicle-control path.
+   - Exact design requires qualified electrical engineering and OEM approval (`FG-DEC-028`).
    - **Mandatory Audit Record:** Every single use of the emergency override MUST record the **time, person, and reason**—logged electronically if the system is up and sensing the override, or **recorded on paper** in a controlled supervisor logbook if the system is down.
+7. **Build-Profile API Restriction (`SAFETY-010`, `FG-DEC-009`):** `POST /api/authentication/start` may be used ONLY in permitted development or simulation environments (`laptop_dev` / `bench_test`) and MUST be **disabled in `vehicle_prod` builds**. Production vehicle start requests MUST originate from the approved hardware interface; external API calls MUST NOT be able to initiate a real vehicle start authorization, and production configuration MUST fail safely if accidentally enabled.
 7. **Preservation of OEM Safety Mechanisms:** ForkliftGuard is an **additive authorization layer**. It MUST NOT bypass, override, or modify OEM safety systems (seat occupancy switch, seatbelt interlock, neutral-start switch, emergency stop, tilt/mast interlocks).
 8. **Critical Fail-Closed vs. Runtime Behavior:**
    - **NO new start authorization** (via normal face flow) if: camera fails, recognition fails, liveness fails, database is unavailable, AI application crashes, controller communication fails, or the Raspberry Pi is off.
@@ -433,6 +438,12 @@ The system MUST use **SQLite** in offline mode with WAL (Write-Ahead Logging) en
 | **FR-021** | Hardware Interface | Supervisor Emergency Override Key Switch | System shall support a physical key switch, held only by a supervisor, that allows starting the forklift when the face system itself has failed (including when the Pi is off), skipping only the face check and never bypassing OEM safety systems. | Must Have | Turning supervisor key allows start even with RPi powered off; OEM seat/belt/e-stop interlocks remain enforced; every use is logged (electronically if system is up, or on paper if down) with time, person, and reason. | FR-013 |
 | **FR-022** | Power Management | Backup Battery, Protected Charging & Safe Shutdown | In Env B, the system shall stay powered via a backup battery recharged from the forklift while running, with protected charging/voltage conversion, low-battery warning, safe shutdown, and no normal start authorization if the system is off. | Must Have | System warns on low battery, executes clean shutdown before critical voltage, blocks normal starts when off, and charges safely without electrical faults while forklift runs. | FR-013, FR-017 |
 | **FR-023** | Authorization | Maximum Ignition Wait Timeout | System shall enforce a maximum wait time (`TBD` seconds) at ignition from `START_REQUESTED` before failing verification to `DENIED`. | Must Have | If verification does not complete within `TBD` seconds, state transitions to `DENIED` (`VERIFICATION_TIMEOUT`). | FR-010 |
+| **FR-024** | Vision & Biometrics | Same-Track Recognition & Liveness Binding | Recognition and liveness evidence shall correspond to the same `track_id` and authentication session; track change or loss beyond tolerance (`TBD`) shall invalidate evidence and restart verification. Neither recognition nor liveness alone may authorize. | Must Have | Mismatched `track_id` or session evidence rejected; track swap/loss restarts verification (`SAFETY-007`, `FG-DEC-004`, `PH-04`/`08`, `TEST-AI-002`). | FR-006, FR-009 |
+| **FR-025** | Hardware Interface | Isolated `forklift_running` Input | An isolated hardware input (`forklift_running`) shall detect running state and authorization consumption, ignore new auth requests while running, and deny new starts when running-state is unknown/invalid. | Must Have | New auth blocked while `RUNNING` or `RUNNING_STATE_UNKNOWN`; consumed auth never revoked (`SAFETY-003`, `SAFETY-004`, `FG-DEC-007`, `PH-10`/`16`, `TEST-HW-006`). | FR-013 |
+| **FR-026** | Hardware Interface | Independent Controller Expiry Enforcement | The approved controller shall independently enforce short-lived (`TBD`) unconsumed start-authorization expiry even if the RPi crashes, loses power, or disconnects, without stopping a running forklift. | Must Have | Late crank rejected after TTL even with RPi unplugged; running forklift unaffected (`SAFETY-002`, `FG-DEC-006`, `PH-10`/`16`, `TEST-SAFE-002`). | FR-011, FR-013 |
+| **FR-027** | Hardware Interface | Parallel-Only Supervisor Emergency Override | Supervisor emergency override shall operate strictly in parallel with the controller only and shall never bypass OEM interlocks, e-stop, seat/presence, parking-brake, or energize high-current circuits directly. | Must Have | Parallel-only wiring verified; OEM interlocks block start if open (`SAFETY-008`, `SAFETY-011`, `FG-DEC-028`, `PH-16`/`17`, `TC-20`). | FR-021 |
+| **FR-028** | Power Management | Automatic Raspberry Pi Restart After Safe Shutdown | Power-management hardware shall automatically restart the RPi after safe shutdown when stable power returns, without interfering with a running forklift or reusing stale authorizations. | Must Have | Hardware restarts RPi -> `IDLE` with zero stale auth reuse (`SAFETY-012`, `FG-DEC-011`, `PH-15`/`16`, `TEST-REC-008`). | FR-022 |
+| **FR-029** | API Security | Disable Auth Start API in `vehicle_prod` | `POST /api/authentication/start` shall be enabled only in dev/sim environments and disabled in `vehicle_prod` builds; production config shall fail safely if accidentally enabled. | Must Have | `POST /api/authentication/start` returns `404`/`405` in `vehicle_prod`; hardware interface triggers auth (`SAFETY-010`, `FG-DEC-009`, `PH-11`/`15`, `TEST-SEC-012`). | FR-014 |
 
 ---
 
@@ -565,20 +576,29 @@ Testing solely with a small starting example such as 4 enrolled operators cannot
 
 ## 25. Development Roadmap
 
-| Phase | Name | Objective | Key Activities | Expected Deliverables | Dependencies | Completion Criteria | Key Risks |
-|---|---|---|---|---|---|---|---|
-| **0** | Requirements & Feasibility | Finalize PRD, safety boundaries, and open questions. | Review PRD, confirm model licenses, define safety constraints. | Approved `PRD.md`, initial risk & license log. | None | Stakeholder sign-off on PRD. | Unresolved OEM/hardware specs. |
-| **1** | Dev Env & Camera Setup | Set up Laptop (Env A) Python/OpenCV env and camera stream. | Configure repo, `.gitignore`, camera capture wrapper, disconnect detection. | Working camera module + disconnect test. | Phase 0 | Stable frame capture & disconnect fault detection. | Driver/camera compatibility issues. |
-| **2** | YuNet Face Detection | Integrate YuNet + OpenCV alignment + quality checks. | Implement YuNet inference, 5-point alignment, blur/exposure/pose gates. | Face detection & quality gating module. | Phase 1 | Accurate single/multi-face detection & quality rejection. | False rejections in dim lighting. |
-| **3** | Operator Registration | Build unbounded enrollment workflow with permanent IDs and SQLite schema. | Create SQLite schema, 9-step enrollment flow, permanent non-reusable `operator_id` logic, template storage. | Enrollment CLI/API + SQLite DB layer. | Phase 2 | Operators enrolled (starting example: 4) with quality-gated templates and non-reusable IDs. | Poor enrollment sample diversity. |
-| **4** | SFace Face Recognition | Integrate SFace embeddings, cosine similarity, & multi-frame logic. | Implement embedding extraction, $\tau_{sim}$ + $\Delta_{margin}$, $K$-of-$N$ voting; benchmark vs SCRFD+ArcFace. | Recognition module + threshold calibration report. | Phase 3 | Calibrated thresholds; unknown & inactive operators rejected. | Ambiguous scores or uncalibrated thresholds. |
-| **5** | Liveness Detection | Integrate and benchmark dedicated anti-spoofing model. | Evaluate candidate anti-spoofing models against photo/phone/video attacks. | Validated liveness module + attack test report. | Phase 2 | Documented APCER/BPCER on physical spoof suite. | High spoof acceptance on mobile screens. |
-| **6** | Auth Engine & Ignition Sim | Implement 11-state FSM and Env A software ignition simulator. | Build FSM, session TTL, anti-replay, software simulator UI/API. | Auth engine + Software Ignition Simulator. | Phase 4, 5 | All 11 states & transitions verified; fail-closed proven. | Race conditions in state transitions. |
-| **7** | DB, Dashboard & Audit Logs | Build local Admin Dashboard and full audit/system logging. | Implement Overview, Operator Mgmt, Auth History, Diagnostics, admin auth. | Complete Admin Dashboard + audit log suite. | Phase 3, 6 | Admin can manage any number of operators and inspect all logs offline. | Unprotected admin endpoints or leaked PII. |
-| **8** | Integrated Laptop Testing | End-to-end verification of Env A against all TC-01..TC-19. | Execute full test matrix, extended impostor eval, fault injection, soak test. | Env A Test & Validation Report. | Phase 7 | 100% Must-Have FRs & Env A TCs pass. | Latency or accuracy gaps discovered late. |
-| **9** | Raspberry Pi 5 Deployment | Port, optimize, and benchmark complete system on RPi 5 (including power & scale). | Set up RPi 5 OS, `systemd` autostart, backup battery/charging/safe-shutdown integration, benchmark YuNet/SFace vs alternatives at max operator count (`TBD`), thermal/RAM profiling. | RPi 5 image/deployment + Hardware Benchmark Report. | Phase 8 | RPi 5 meets latency/thermal/power/recovery targets offline. | Thermal throttling, battery drain, or high inference latency on ARM64. |
-| **10** | Reviewed Hardware & Vehicle Integration | Design/integrate isolated sensing, interlock controller, and supervisor override with OEM review. | Electrical schematic, protected charging/voltage conversion, supervisor physical key switch, hazard analysis, bench & controlled vehicle test. | OEM-approved integration package + bench test sign-off. | Phase 9 | Zero unsafe GPIO wiring; override skips only face check; OEM & safety sign-off. | OEM rejection or electrical noise faults. |
-| **11** | Final Validation & Handover | Conduct final acceptance testing and deliver operational documentation. | Final site acceptance test (SAT), admin training, maintenance/backup runbook. | Final SAT Report + Operations Handover Package. | Phase 10 | All Final Project Success Criteria met. | Operational edge cases in live warehouse. |
+*(Aligned 1:1 with Phases `0`–`18` and Gates `A`–`I` in `docs/IMPLEMENTATION_PLAN.md`.)*
+
+| Phase | Exact Phase Title | PRD Summary | Major Outcome / Deliverables | Dependency / Gate |
+|---|---|---|---|---|
+| **Phase 0** | Requirements Freeze and Engineering Readiness | Align PRD, Architecture, Tech Spec, safety invariants, and open decisions. | Requirements baseline, decision register, safety checklist. | None / **Gate A** |
+| **Phase 1** | Repository and Development Environment Setup | Establish reproducible Laptop (`Env A`) Python environment, linting, `pytest`, `.gitignore`. | Reproducible venv, dependency lock, `.gitignore`. | Phase 0 / Partial Gate B |
+| **Phase 2** | Core Application Foundation | Build app entrypoint, Pydantic config, structured logging, health checks. | App skeleton, config validation, `/api/health`. | Phase 1 / Partial Gate B |
+| **Phase 3** | Camera Management and Frame Acquisition | Implement webcam capture, timestamps, stale-frame and disconnect detection. | Camera manager, `FramePacket` contract. | Phase 2 / **Gate B** |
+| **Phase 4** | Face Detection and Face Tracking | Implement YuNet baseline detection and continuous `track_id` tracking. | Face detector, face tracker, swap/loss invalidation. | Phase 3 / Partial Gate C |
+| **Phase 5** | Frame Quality Assessment and Face Preprocessing | Implement blur/lighting/pose quality gates and 5-pt alignment preprocessing. | Quality assessor, aligner, `preprocessing_version`. | Phase 4 / Partial Gate C |
+| **Phase 6** | Operator Enrollment and Biometric Database | Build unbounded enrollment, permanent non-reusable IDs, SQLite WAL schema. | Enrollment service, SQLite repositories, migrations. | Phase 2, 5 / Pre-rec ready |
+| **Phase 7** | Face Recognition and Identity Matching | Implement SFace baseline, all-enrolled matching, margin checks, calibration. | Recognition service, calibration report. | Phase 5, 6 / Partial Gate C |
+| **Phase 8** | Liveness and Presentation-Attack Detection | Evaluate and bind dedicated anti-spoofing model to same `track_id` and frames. | Liveness module, spoof-attack evaluation report. | Phase 4, 5 / **Gate C** |
+| **Phase 9** | Authentication Session and Deterministic Authorization Engine | Implement session manager and 11-state deterministic FSM (`DENIED` vs `EXPIRED`). | Session manager, authorization engine, FSM tests. | Phase 6–8 / **Gate D** |
+| **Phase 10** | Hardware Abstraction and Software Ignition Simulator | Implement `InterlockPort` HAL and Software Ignition Simulator (`forklift_running`, expiry). | HAL interface, simulator adapter, running-state sim. | Phase 9 / Sim ready |
+| **Phase 11** | Database, API and Administrator Dashboard Integration | Integrate FastAPI (`vehicle_prod` API restriction), admin RBAC, Streamlit dashboard. | Backend API, Admin Dashboard, API restriction tests. | Phase 6, 10 / UI/API ready |
+| **Phase 12** | Security, Privacy and Reliability Hardening | Harden password hashing, template protection, backups, and fault recovery. | Security, privacy, and reliability hardening reports. | Phase 11 / Pre-accept ready |
+| **Phase 13** | Full Laptop Integration and Acceptance Testing | Execute full end-to-end `Env A` acceptance (`TC-01`–`TC-22` adapted for simulator). | Laptop Prototype Acceptance Report. | Phase 12 / **Gate E** |
+| **Phase 14** | Raspberry Pi 5 Hardware Preparation and Benchmarking | Port to RPi 5 (`Env B`); benchmark OpenCV DNN vs ONNX Runtime, CPU, RAM, thermals. | RPi 5 hardware baseline & benchmark report. | Phase 13 / Pre-deploy ready |
+| **Phase 15** | Raspberry Pi Application Deployment and Recovery | Deploy `systemd` offline service with safe shutdown & hardware auto-restart. | `systemd` package, power-recovery & offline reports. | Phase 14 / **Gate F** |
+| **Phase 16** | Approved Hardware-Bench Integration | Validate isolated bench controller, independent expiry, `forklift_running`, parallel override. | Hardware-Bench Validation Report. | Phase 15 / **Gate G** |
+| **Phase 17** | Controlled Vehicle Integration Readiness | Obtain written OEM, electrical, safety, cyber/privacy approvals & electric forklift study. | Signed approval dossier & rollback plan. | Phase 16 / **Gate H** |
+| **Phase 18** | Controlled Vehicle Validation and Final Handover | Execute approved controlled vehicle validation and deliver maintenance/recovery handover. | Vehicle validation report & final release record. | Phase 17 / **Gate I** |
 
 ---
 
@@ -647,14 +667,15 @@ Testing solely with a small starting example such as 4 enrolled operators cannot
 | **OQ-15** | Protected battery charger and DC-DC voltage conversion circuit design. | Electrical / Automation Eng | Phase 10 |
 | **OQ-16** | Whether an electric forklift should power the Raspberry Pi from its main traction/auxiliary battery instead of a separate backup battery. | Electrical Eng / OEM | Phase 0 / 10 |
 | **OQ-17** | Largest expected number of enrolled operators per forklift for accuracy and speed benchmarking. | Site Ops / Product | Phase 0 / 8 |
-| **OQ-18** | Supervisor emergency override key custody policy and paper/electronic logging procedure. | Site Safety / Admin | Phase 0 / 10 |
+| **OQ-18** | Supervisor emergency override key custody policy and paper/electronic logging procedure (`FG-DEC-028`). | Site Safety / Admin | Phase 0 / 17 |
+| **OQ-19** | **Electric Forklift Compatibility (`FG-DEC-029`):** How should ForkliftGuard interface with electric forklifts that do not use a conventional starter motor or traditional ignition-start circuit (e.g., traction-enable, drive-ready, or VCU-enable architectures)? Requires OEM-specific approval and qualified electrical engineering; no generic electrical workaround may be assumed. | Industrial Eng / OEM | Phase 17 |
 
 ---
 
 ## 29. Definition of Done
 
 A phase or release is considered **Done** only when:
-1. All **Must Have** Functional Requirements (`FR-001`–`FR-023`) and Non-Functional Requirements (`NFR-001`–`NFR-016`) for the target environment are implemented and verified.
+1. All **Must Have** Functional Requirements (`FR-001`–`FR-029`) and Non-Functional Requirements (`NFR-001`–`NFR-016`) for the target environment are implemented and verified.
 2. All 22 Test Cases (`TC-01`–`TC-22`) pass with documented evidence, zero skipped safety assertions, and measured metrics (FAR, FRR, GAR, APCER/BPCER, latency, CPU/RAM, and max-operator-count scale).
 3. Model benchmarks (YuNet/SFace vs. alternatives) and liveness validation results are documented.
 4. Zero real biometric data, operator images, or credentials exist in version control.
