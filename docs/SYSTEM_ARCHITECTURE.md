@@ -2,7 +2,7 @@
 
 **Document ID:** `FG-ARCH-001`  
 **Project Name:** ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System  
-**Version:** 1.1.0-provisional  
+**Version:** 1.1.1-provisional  
 **Status:** Provisional — Pending Engineering, Safety, and OEM Review  
 
 ---
@@ -14,12 +14,12 @@
 | **Document ID** | `FG-ARCH-001` |
 | **Document Title** | ForkliftGuard System Architecture Document |
 | **Project Name** | ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System |
-| **Version** | `1.1.0-provisional` |
+| **Version** | `1.1.1-provisional` |
 | **Creation Date** | `2026-12-24` |
 | **Document Status** | Provisional (Draft for Architecture & Safety Review) |
 | **Authoring Roles** | Principal Software Architect; Senior AI/ML & CV Architect; Embedded Systems Architect; Raspberry Pi & Edge Computing Engineer; Industrial Automation & Control Systems Engineer; Cybersecurity Architect; Database Architect; Senior Technical Documentation Engineer; Independent Architecture Reviewer |
 | **Reviewers** | TBD (Embedded Lead, Industrial Safety Engineer, Forklift OEM Representative, Cybersecurity Lead) |
-| **Source Document** | [docs/PRD.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/PRD.md) (v1.1.0) |
+| **Source Document** | [docs/PRD.md](PRD.md) (v1.2.0); [docs/DECISIONS.md](DECISIONS.md) (v1.0.1) |
 | **Approval Status** | **Unapproved — Provisional until reviewed and signed off by Engineering, Safety, and OEM authorities** |
 
 ### Version History
@@ -28,6 +28,7 @@
 |---|---|---|---|
 | `1.0.0-provisional` | `2026-12-24` | Multidisciplinary Architecture Team | Initial complete 32-section System Architecture Document derived from `docs/PRD.md` v1.1.0. |
 | `1.1.0-provisional` | `2026-12-24` | Multidisciplinary Architecture Team | Targeted revision: clarified controller start-permission-only role and pre-start vs. consumption vs. running phases; added isolated `forklift_running` input and 5 running-state states; mandated independent controller-side expiry enforcement; added face tracking and same-track/same-frame binding for recognition and liveness; added power-management auto-restart after safe shutdown; disabled `POST /api/authentication/start` in vehicle/production builds; corrected supervisor override diagram/architecture to sit strictly in parallel with the controller while keeping all OEM safety interlocks in circuit. |
+| `1.1.1-provisional` | `2026-12-26` | Principal Systems Architect | Standardized SQLite `PRAGMA synchronous=FULL;` durability; mapped Section 27 ADRs to canonical `FG-DEC-*` IDs; replaced `file:///` link with relative link; added `FR-024`–`FR-029` traceability. |
 
 ---
 
@@ -734,7 +735,7 @@ erDiagram
 ```
 
 ### 10.2 Storage, Retention, and Protection
-- **Engine:** SQLite 3 in **WAL mode** (`PRAGMA journal_mode=WAL;`) with `PRAGMA foreign_keys=ON;` and startup `PRAGMA integrity_check;`.
+- **Engine:** SQLite 3 in **WAL mode** (`PRAGMA journal_mode=WAL;`) with `PRAGMA synchronous=FULL;` (applied per SQLite connection for crash-safe durability), `PRAGMA foreign_keys=ON;`, and startup `PRAGMA integrity_check;`.
 - **Permanent IDs:** `Operators.operator_id` is permanent and never reused. On removal, `status` becomes `Removed` and all associated `FaceTemplates` rows are permanently deleted.
 - **Biometric Protection:** Embeddings are sensitive biometric data. Options include OS-level strict permissions (`0600` owned by service user), SQLCipher full-DB encryption, or application-level AES-GCM encryption of `embedding` blobs with a locally protected key.
 - **Raw Images:** Raw enrollment/authentication frames are NOT stored indefinitely by default; ephemeral buffers are discarded immediately after feature extraction.
@@ -1119,21 +1120,23 @@ FAR, FRR, GAR ($1 - \text{FRR}$), and Liveness APCER/BPCER MUST be measured and 
 
 ## SECTION 27 — Architecture Decision Records (ADRs)
 
-| ID | Decision | Status | Reason | Alternatives | Consequences | Validation Needed |
+*(Canonical decision records are governed by `docs/DECISIONS.md` (`FG-DEC-*`); legacy `ADR-*` IDs are preserved in parentheses for historical traceability only.)*
+
+| Canonical ID (Legacy) | Decision | Status | Reason | Alternatives | Consequences | Validation Needed |
 |---|---|---|---|---|---|---|
-| **ADR-001** | Offline-first edge architecture | Accepted | Industrial sites lack reliable connectivity; privacy | Cloud API | Zero network dependency; local compute limits | Air-gapped Env A/B tests |
-| **ADR-002** | Python 3.10+ modular monolith | Proposed | Fast CV/AI integration; avoids microservice overhead | C++ monolith / microservices | Easy maintenance; monitor GIL/CPU on RPi 5 | RPi 5 latency benchmark |
-| **ADR-003** | OpenCV as initial CV framework | Proposed | Mature capture, alignment, DNN support | Pure ONNX + custom C++ | Fast prototyping | Verify ARM64 performance |
-| **ADR-004** | YuNet as initial detector candidate | Proposed | Lightweight, 5-pt landmarks built-in | SCRFD, BlazeFace | Requires benchmarking vs SCRFD | Accuracy/speed on RPi 5 |
-| **ADR-005** | SFace as initial recognizer candidate | Proposed | Lightweight embeddings; pairs with YuNet | ArcFace, GhostFaceNet | Requires calibration & vs-ArcFace benchmark | FAR/FRR at max operators |
-| **ADR-006** | Dedicated liveness model (no blink-only) | Proposed | Blink-only is trivially spoofed | 3D/IR depth camera | Requires model selection & spoof suite | APCER/BPCER validation |
-| **ADR-007** | SQLite (WAL) as local database | Proposed | Zero-server ACID embedded storage | PostgreSQL, DuckDB | Simple ops; requires backup/corruption guard | Power-cut WAL test |
-| **ADR-008** | FastAPI as local API backend | Proposed | Typed schemas, OpenAPI, clean separation | Flask, Django | Clean API boundary | API security/load test |
-| **ADR-009** | Streamlit as initial Admin Dashboard | Proposed | Rapid operational UI without frontend build | React/Vue SPA | Fast delivery; check RPi RAM overhead | RPi 5 memory profiling |
-| **ADR-010** | Hardware Abstraction Layer (HAL) | Accepted | Isolates simulator vs bench vs prod controller | Direct GPIO/serial in FSM | Clean safety boundary | Mock & bench tests |
-| **ADR-011** | Software Ignition Simulator (Env A) | Accepted | Enables safe laptop testing with zero wiring | Hardware-only testing | Safe parallel development | Full Env A test suite |
-| **ADR-012** | Deterministic 11-state Auth Engine | Accepted | AI provides evidence; deterministic rules decide | Pure ML threshold | Auditable, fail-closed decisions | FSM & fault-injection tests |
-| **ADR-013** | Raspberry Pi 5 as target platform | Accepted | Cost-effective ARM64 edge compute | Jetson Orin Nano, x86 IPC | No NPU; thermal/power must be engineered | Phase 9 RPi 5 benchmark |
+| **`FG-DEC-002`** *(ADR-001)* | Offline-first edge architecture | `UNDER REVIEW` | Industrial sites lack reliable connectivity; privacy | Cloud API | Zero network dependency; local compute limits | Air-gapped Env A/B tests |
+| **`FG-DEC-001`** *(ADR-002)* | Python 3.10+ modular monolith | `UNDER REVIEW` | Fast CV/AI integration; avoids microservice overhead | C++ monolith / microservices | Easy maintenance; monitor GIL/CPU on RPi 5 | RPi 5 latency benchmark |
+| **`FG-DEC-001`** *(ADR-003)* | OpenCV as initial CV framework | `UNDER REVIEW` | Mature capture, alignment, DNN support | Pure ONNX + custom C++ | Fast prototyping | Verify ARM64 performance |
+| **`FG-DEC-012`** *(ADR-004)* | YuNet as initial detector candidate | `PROPOSED` | Lightweight, 5-pt landmarks built-in | SCRFD, BlazeFace | Requires benchmarking vs SCRFD | Accuracy/speed on RPi 5 |
+| **`FG-DEC-013`** *(ADR-005)* | SFace as initial recognizer candidate | `PROPOSED` | Lightweight embeddings; pairs with YuNet | ArcFace, GhostFaceNet | Requires calibration & vs-ArcFace benchmark | FAR/FRR at max operators |
+| **`FG-DEC-014`** *(ADR-006)* | Dedicated liveness model (no blink-only) | `OPEN` | Blink-only is trivially spoofed | 3D/IR depth camera | Requires model selection & spoof suite | APCER/BPCER validation |
+| **`FG-DEC-010`** *(ADR-007)* | SQLite (WAL, `synchronous=FULL`) as local database | `UNDER REVIEW` | Zero-server ACID embedded storage | PostgreSQL, DuckDB | Simple ops; requires backup/corruption guard | Power-cut WAL test |
+| **`FG-DEC-009`** *(ADR-008)* | FastAPI as local API backend | `UNDER REVIEW` | Typed schemas, OpenAPI, clean separation | Flask, Django | Clean API boundary | API security/load test |
+| **`FG-DEC-009`** *(ADR-009)* | Streamlit as initial Admin Dashboard | `UNDER REVIEW` | Rapid operational UI without frontend build | React/Vue SPA | Fast delivery; check RPi RAM overhead | RPi 5 memory profiling |
+| **`FG-DEC-006`** *(ADR-010)* | Hardware Abstraction Layer (HAL) | `UNDER REVIEW` | Isolates simulator vs bench vs prod controller | Direct GPIO/serial in FSM | Clean safety boundary | Mock & bench tests |
+| **`FG-DEC-001`** *(ADR-011)* | Software Ignition Simulator (Env A) | `UNDER REVIEW` | Enables safe laptop testing with zero wiring | Hardware-only testing | Safe parallel development | Full Env A test suite |
+| **`FG-DEC-006`** *(ADR-012)* | Deterministic 11-state Auth Engine | `UNDER REVIEW` | AI provides evidence; deterministic rules decide | Pure ML threshold | Auditable, fail-closed decisions | FSM & fault-injection tests |
+| **`FG-DEC-001`** *(ADR-013)* | Raspberry Pi 5 as target platform | `UNDER REVIEW` | Cost-effective ARM64 edge compute | Jetson Orin Nano, x86 IPC | No NPU; thermal/power must be engineered | Phase 9 RPi 5 benchmark |
 
 ---
 
@@ -1211,6 +1214,12 @@ FAR, FRR, GAR ($1 - \text{FRR}$), and Liveness APCER/BPCER MUST be measured and 
 | **FR-021** | Supervisor emergency override key switch | Sec 7 (WF-J), 12.4, 15 | `hardware`, OEM Interlock | `TC-20` + paper/electronic log audit |
 | **FR-022** | Backup battery, protected charging & safe shutdown | Sec 12.3, 15.3, 21 | `hardware`, `monitoring` | `TC-17`, `TC-21` |
 | **FR-023** | Maximum ignition wait timeout (`TBD`) | Sec 6.10, 8 | `authorization` | Timeout -> `DENIED` test (`TC-04`, `TC-06`) |
+| **FR-024** | Same-track recognition & liveness binding (`SAFETY-007`) | Sec 6.3, 6.6, 9.1 | `vision`, `authorization` | Track-swap/loss invalidation tests |
+| **FR-025** | Isolated `forklift_running` input (`SAFETY-003`, `SAFETY-004`) | Sec 8.1, 12.4, 13 | `hardware`, `authorization` | Running-state & `UNKNOWN` tests |
+| **FR-026** | Independent controller expiry enforcement (`SAFETY-002`) | Sec 6.11, 12.4, 13 | `hardware`, Controller | Bench independent TTL expiry test |
+| **FR-027** | Parallel-only supervisor override (`SAFETY-008`, `SAFETY-011`) | Sec 7 (WF-J), 12.4, 15 | `hardware`, Override | `TC-20` + OEM interlock check |
+| **FR-028** | Automatic RPi restart after safe shutdown (`SAFETY-012`) | Sec 12.3, 15.3, 17 | `hardware`, `deployment` | Auto-restart & zero-stale-auth test |
+| **FR-029** | Disable `POST /api/authentication/start` in `vehicle_prod` (`SAFETY-010`) | Sec 11.1, 17 | `api` | `vehicle_prod` `404`/`405` test |
 | **NFR-001** | Recognition performance (FAR/FRR/GAR) | Sec 9.4, 26.2 | `vision` | Extended impostor & genuine benchmark |
 | **NFR-002** | Authentication latency | Sec 22 | `vision`, `authorization`, `hardware` | Env A & RPi 5 latency profiling |
 | **NFR-003** | Reliability (soak stability) | Sec 21, 25 | All modules | 24–72h soak test |
