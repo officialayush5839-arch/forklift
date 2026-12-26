@@ -29,6 +29,7 @@ Every document, decision (`FG-DEC-*` / `FG-SAFE-*`), safety validation (`SAFETY-
 2. **No Cross-Category Substitution:** Product Owner acceptance never substitutes for Electrical Engineering, Industrial Safety, Cybersecurity, Legal, or OEM approval.
 3. **No Hardware or Safety Shortcuts:** Conditional approvals MUST NEVER weaken or defer `SAFETY-001`–`015` (start-permission-only controller, independent TTL, isolated `forklift_running`, intact OEM interlocks, parallel-only override, no direct GPIO high-current switching, `vehicle_prod` API restriction, same-track binding).
 4. **Audit Integrity:** Never invent signatures, meeting minutes, dates, test results, or review IDs. Missing fields remain `NOT YET REVIEWED`, `NOT YET RECORDED`, or `NOT ASSIGNED — HUMAN APPROVER REQUIRED`.
+5. **Staged Human Approval Timing (`Env A` vs. `Env B/C/D`):** Per Project Owner direction (`2026-12-26`), `Environment A` laptop/software prototype phases (`PH-01`–`PH-13`) may proceed without prior formal human `APR-*` records. Absence of a formal `APR-*` record does not block `Env A` software development, **but** genuine human `APR-*` approvals from verified specialist/external authorities remain **strictly mandatory** before `Environment B/C/D` hardware, electrical, OEM, functional-safety, and vehicle-integration gates (`PH-14`–`PH-18`, Gates F–I).
 
 ---
 
