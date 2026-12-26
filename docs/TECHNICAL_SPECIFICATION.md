@@ -2,7 +2,7 @@
 
 **Document ID:** `FG-TECH-001`  
 **Project:** ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System  
-**Version:** `1.0.1`  
+**Version:** `1.0.3`  
 **Status:** Draft — Engineering Review Required  
 
 ---
@@ -14,12 +14,12 @@
 | **Document ID** | `FG-TECH-001` |
 | **Document Name** | Technical Specification |
 | **Project** | ForkliftGuard |
-| **Version** | `1.0.1` |
+| **Version** | `1.0.3` |
 | **Date** | `2026-12-26` |
 | **Status** | Draft — Engineering Review Required |
-| **Source PRD** | [docs/PRD.md](PRD.md) (v1.2.0) |
-| **Source Architecture** | [docs/SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.1-provisional) |
-| **Source Decisions** | [docs/DECISIONS.md](DECISIONS.md) (v1.0.1) |
+| **Source PRD** | [docs/PRD.md](PRD.md) (v1.2.1) |
+| **Source Architecture** | [docs/SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.3-provisional) |
+| **Source Decisions** | [docs/DECISIONS.md](DECISIONS.md) (v1.0.3) |
 | **Document Owner** | Engineering Team |
 | **Reviewers** | Software, AI/ML, Embedded, Safety, and Security Engineers |
 | **Approval Status** | Unapproved — Pending Multidisciplinary Engineering, Safety, and OEM Review |
@@ -30,9 +30,11 @@
 |---|---|---|---|
 | `1.0.0` | `2026-12-24` | Multidisciplinary Engineering Team | Initial complete implementation-level Technical Specification derived from `docs/PRD.md` v1.1.0 and `docs/SYSTEM_ARCHITECTURE.md` v1.1.0-provisional. |
 | `1.0.1` | `2026-12-26` | Technical Documentation Lead | Standardized SQLite `PRAGMA synchronous=FULL;`; replaced legacy `DEC-*` references with canonical `FG-DEC-*` IDs; replaced `file:///` links with relative links; added `FR-024`–`FR-029` traceability. |
+| `1.0.2` | `2026-12-26` | Technical Documentation Lead | Post-audit correction (`LOW-001`): standardized all test IDs (`UT-*`, `IT-*`, `ST-*`, `FT-*`, `TC-*`) to canonical `TEST-*` identifiers. |
+| `1.0.3` | `2026-12-26` | Technical Documentation Lead | Synchronized Document Control source references to `PRD.md` v1.2.1, `SYSTEM_ARCHITECTURE.md` v1.1.3-provisional, and `DECISIONS.md` v1.0.3; updated conflict-handling note. |
 
 **Source Document Dependencies & Conflict Handling:**  
-`docs/SYSTEM_ARCHITECTURE.md` (v1.1.0-provisional) is the primary technical design reference, and `docs/PRD.md` (v1.1.0) is the product-requirement source of truth. Minor alignment gaps identified between PRD v1.1.0 and Architecture v1.1.0-provisional (e.g., PRD not yet explicitly naming `forklift_running`, `track_id` binding, power-mgmt auto-restart, `POST /api/authentication/start` vehicle restriction, or electric forklift controller differences) are reconciled in this specification per the latest architectural decisions while remaining flagged in Section 28 for PRD/Product-Owner alignment.
+`docs/SYSTEM_ARCHITECTURE.md` (v1.1.3-provisional) is the primary technical design reference, and `docs/PRD.md` (v1.2.1) is the product-requirement source of truth. Earlier v1.1.0 alignment gaps were reconciled in `PRD.md` v1.2.0 (`FR-024`–`FR-029`, `OQ-19`), `PRD.md` v1.2.1 (`NFR-002`), and `SYSTEM_ARCHITECTURE.md` v1.1.2-provisional (`MED-001`); unresolved items remain flagged in Section 28.
 
 ---
 
@@ -108,7 +110,7 @@ flowchart LR
 12. **Logging Requirements:** Log open/close, disconnects, and recovery events to `MOD-MON` (`SystemEvents`). Never log raw frame bytes.
 13. **Security Requirements:** Keep frames in volatile memory only; no network video streaming.
 14. **Unit Tests:** Mock `VideoCapture` returning valid, empty, frozen, and exception frames.
-15. **Integration Tests:** Physical/simulated USB disconnect mid-session (`TC-13`).
+15. **Integration Tests:** Physical/simulated USB disconnect mid-session (`TEST-ACC-013`).
 
 ### SECTION 5.2 — Face Detection (`MOD-DET`)
 1. **Module ID & Name:** `MOD-DET` — Face Detection
@@ -166,7 +168,7 @@ flowchart LR
 12. **Logging Requirements:** Log quality rejection metrics in debug/audit diagnostics (no raw frames).
 13. **Security Requirements:** Prevents low-entropy frames from causing false matches.
 14. **Unit Tests:** Synthetic dark, bright, Gaussian-blurred, tiny-bbox, and extreme-pose tests.
-15. **Integration Tests:** `TC-06`, `TC-07`, `TC-08`.
+15. **Integration Tests:** `TEST-ACC-006`, `TEST-ACC-007`, `TEST-ACC-008`.
 
 ### SECTION 5.5 — Face Alignment and Preprocessing (`MOD-ALN`)
 1. **Module ID & Name:** `MOD-ALN` — Face Alignment and Preprocessing
@@ -200,7 +202,7 @@ flowchart LR
 12. **Logging Requirements:** Log `outcome`, `best_score`, `margin`, `model_version`; **never log raw embedding vectors**.
 13. **Security Requirements:** Thresholds MUST NOT be hardcoded as production guarantees; calibrated empirically.
 14. **Unit Tests:** Cosine similarity math, L2 normalization, $S_1 - S_2$ margin rejection, inactive-match flagging.
-15. **Integration Tests:** SFace vs. ArcFace benchmarking and `TC-01`–`TC-03`, `TC-22`.
+15. **Integration Tests:** SFace vs. ArcFace benchmarking and `TEST-ACC-001`–`TEST-ACC-003`, `TEST-ACC-022`.
 
 ### SECTION 5.7 — Liveness and Presentation-Attack Detection (`MOD-LIV`)
 1. **Module ID & Name:** `MOD-LIV` — Liveness and Presentation-Attack Detection
@@ -215,7 +217,7 @@ flowchart LR
 10. **Error Codes:** `LIV_001` (liveness rejected / spoof detected), `LIV_002` (insufficient liveness evidence), `LIV_003` (track/session mismatch), `LIV_004` (model fault).
 11. **Failure Behavior:** `LIV_001`/`002` -> `DENIED`; `LIV_003` -> invalidate & restart; `LIV_004` -> `ERROR`.
 12. **Logging Requirements:** Log `is_live`, `confidence`, `reason_code`, `model_version`, `track_id`.
-13. **Security Requirements:** Must be validated against physical print, phone screen, and video replay attacks (`TC-10`–`TC-12`).
+13. **Security Requirements:** Must be validated against physical print, phone screen, and video replay attacks (`TEST-ACC-010`–`TEST-ACC-012`).
 14. **Unit Tests:** Track-mismatch rejection, insufficient-frame handling, model fault handling.
 15. **Integration Tests:** Physical spoof attack test suite.
 
@@ -251,7 +253,7 @@ flowchart LR
 12. **Logging Requirements:** Log schema/DB faults; never log embedding blobs.
 13. **Security Requirements:** Parameterized SQL only; template encryption at rest.
 14. **Unit Tests:** Repository CRUD, `Inactive` operator retrieval, permanent ID non-reuse.
-15. **Integration Tests:** Multi-operator ranking & `TC-03` inactive operator denial.
+15. **Integration Tests:** Multi-operator ranking & `TEST-ACC-003` inactive operator denial.
 
 ### SECTION 5.10 — Authorization Engine (`MOD-AUTH`)
 1. **Module ID & Name:** `MOD-AUTH` — Authorization Engine
@@ -269,7 +271,7 @@ flowchart LR
 12. **Logging Requirements:** Persist `AuthorizationDecision` to `AuthenticationEvents` for every session.
 13. **Security Requirements:** Hardware interface callable **only** by `MOD-AUTH`.
 14. **Unit Tests:** All 11 FSM states, 13 conditions, track-mismatch denial, running-state block.
-15. **Integration Tests:** Full pipeline & fault-injection matrix (`TC-01`–`TC-22`).
+15. **Integration Tests:** Full pipeline & fault-injection matrix (`TEST-ACC-001`–`TEST-ACC-022`).
 
 ### SECTION 5.11 — Session Manager (`MOD-SESS`)
 1. **Module ID & Name:** `MOD-SESS` — Session Manager
@@ -286,7 +288,7 @@ flowchart LR
 12. **Logging Requirements:** Log session start, timeout, expiry, and consumption.
 13. **Security Requirements:** Cryptographically random UUIDv4 `session_id`; zero reuse across reboots.
 14. **Unit Tests:** Concurrent request rejection, timeout vs. expiry distinction, replay rejection.
-15. **Integration Tests:** `TC-18`, `TC-19`, `FR-023`.
+15. **Integration Tests:** `TEST-ACC-018`, `TEST-ACC-019`, `FR-023`.
 
 ---
 
@@ -553,67 +555,67 @@ Every `AuthenticationEvent` and `SystemEvent` MUST include: `event_id` (UUID), `
 
 ---
 
-## SECTION 20 — Unit Testing (`UT-*`, proposed IDs)
+## SECTION 20 — Unit Testing (`TEST-UNIT-*`, proposed IDs)
 
-- `UT-CAM-01`: Camera init, frame packet fields, stale/corrupt frame detection (`MOD-CAM`).
-- `UT-DET-01`: YuNet load, SHA-256 verification, 0/1/2-face outputs (`MOD-DET`).
-- `UT-TRK-01`: `track_id` creation, continuity, track loss (`TRK_001`), face swap (`TRK_002`), multi-face abort (`TRK_003`).
-- `UT-QUA-01`: Blur, brightness, size, pose rejection (`MOD-QUA`).
-- `UT-ALN-01`: 5-pt alignment determinism and `preprocessing_version` tagging (`MOD-ALN`).
-- `UT-REC-01`: L2 norm, cosine similarity, $S_1 - S_2$ margin rejection, `Inactive` flagging (`MOD-REC`).
-- `UT-LIV-01`: Same-track/frame validation, `LIV_003` mismatch rejection, spoof failure (`MOD-LIV`).
-- `UT-ENR-01`: Permanent non-reusable IDs, duplicate check, removal template purge (`MOD-ENR`).
-- `UT-REPO-01`: SQLite CRUD, all-enrolled query, transaction rollback (`MOD-REPO`).
-- `UT-AUTH-01`: All 13 conditions, 11 FSM states, `DENIED` vs `EXPIRED`, `RUNNING` block (`MOD-AUTH`).
-- `UT-SESS-01`: Unique session binding, max wait timeout, duplicate prevention (`MOD-SESS`).
-- `UT-HAL-01`: `InterlockPort` ack, timeout, independent expiry contract (`MOD-HAL`).
-- `UT-RUN-01`: `forklift_running` debounce, `RUNNING_STATE_UNKNOWN` fail-closed (`MOD-HAL`).
-- `UT-DB-01`: WAL mode, `PRAGMA integrity_check`, corruption error handling.
-- `UT-API-01`: Pydantic validation, RBAC, router build-profile gating.
-- `UT-LOG-01`: Structured event fields & secret/biometric redaction.
-- `UT-PWR-01`: Low-battery warning, graceful shutdown trigger, post-reboot stale-auth clear (`MOD-PWR`).
-
----
-
-## SECTION 21 — Integration Testing (`IT-*`, proposed IDs)
-
-- `IT-01`: Full 8-step authentication pipeline (`laptop_dev` simulator).
-- `IT-02`: Enrollment-to-recognition preprocessing & `model_version` consistency.
-- `IT-03`: Recognition & liveness same-`track_id`/same-frame enforcement (reject mismatched tracks).
-- `IT-04`: `MOD-AUTH` to `MOD-HAL` start request, ack, and independent expiry.
-- `IT-05`: `forklift_running` state transitions (`NOT_RUNNING` -> `PENDING` -> `AUTHORIZED` -> `RUNNING`).
-- `IT-06`: Database persistence & `MOD-AUTH` fail-closed on DB lock.
-- `IT-07`: Software ignition simulator end-to-end flows (`TC-01`–`TC-22`).
-- `IT-08`: Build-profile API restriction (`POST /api/authentication/start` enabled in `laptop_dev`, **disabled/`404` in `vehicle_prod`**).
-- `IT-09`: Power-management safe shutdown, auto-restart, DB integrity check, and fresh-session recovery.
+- `TEST-UNIT-CAM-01`: Camera init, frame packet fields, stale/corrupt frame detection (`MOD-CAM`).
+- `TEST-UNIT-DET-01`: YuNet load, SHA-256 verification, 0/1/2-face outputs (`MOD-DET`).
+- `TEST-UNIT-TRK-01`: `track_id` creation, continuity, track loss (`TRK_001`), face swap (`TRK_002`), multi-face abort (`TRK_003`).
+- `TEST-UNIT-QUA-01`: Blur, brightness, size, pose rejection (`MOD-QUA`).
+- `TEST-UNIT-ALN-01`: 5-pt alignment determinism and `preprocessing_version` tagging (`MOD-ALN`).
+- `TEST-UNIT-REC-01`: L2 norm, cosine similarity, $S_1 - S_2$ margin rejection, `Inactive` flagging (`MOD-REC`).
+- `TEST-UNIT-LIV-01`: Same-track/frame validation, `LIV_003` mismatch rejection, spoof failure (`MOD-LIV`).
+- `TEST-UNIT-ENR-01`: Permanent non-reusable IDs, duplicate check, removal template purge (`MOD-ENR`).
+- `TEST-UNIT-REPO-01`: SQLite CRUD, all-enrolled query, transaction rollback (`MOD-REPO`).
+- `TEST-UNIT-AUTH-01`: All 13 conditions, 11 FSM states, `DENIED` vs `EXPIRED`, `RUNNING` block (`MOD-AUTH`).
+- `TEST-UNIT-SESS-01`: Unique session binding, max wait timeout, duplicate prevention (`MOD-SESS`).
+- `TEST-UNIT-HAL-01`: `InterlockPort` ack, timeout, independent expiry contract (`MOD-HAL`).
+- `TEST-UNIT-RUN-01`: `forklift_running` debounce, `RUNNING_STATE_UNKNOWN` fail-closed (`MOD-HAL`).
+- `TEST-UNIT-DB-01`: WAL mode, `PRAGMA integrity_check`, corruption error handling.
+- `TEST-UNIT-API-01`: Pydantic validation, RBAC, router build-profile gating.
+- `TEST-UNIT-LOG-01`: Structured event fields & secret/biometric redaction.
+- `TEST-UNIT-PWR-01`: Low-battery warning, graceful shutdown trigger, post-reboot stale-auth clear (`MOD-PWR`).
 
 ---
 
-## SECTION 22 — Security Testing (`ST-*`, proposed IDs)
+## SECTION 21 — Integration Testing (`TEST-INT-*`, proposed IDs)
 
-- `ST-01`–`ST-03`: Printed photo, phone display, and video replay attacks (`TC-10`–`TC-12`).
-- `ST-04`: Unauthorized enrollment & unauthenticated admin API calls.
-- `ST-05`: Inactive operator biometric match denial (`OPERATOR_INACTIVE`, `TC-03`).
-- `ST-06`: Ambiguous identity margin rejection (`REC_002`).
-- `ST-07`–`ST-09`: Session replay, stale authorization, and duplicate authorization command rejection (`TC-18`, `TC-19`).
-- `ST-10`: Controller communication loss fail-closed (`TC-16`).
-- `ST-11`: Unauthorized API requests & SQL/schema injection attempts.
-- `ST-12`: **Production API exposure test:** verify `POST /api/authentication/start` is unreachable in `vehicle_prod` even if dev env vars are set.
+- `TEST-INT-001`: Full 8-step authentication pipeline (`laptop_dev` simulator).
+- `TEST-INT-002`: Enrollment-to-recognition preprocessing & `model_version` consistency.
+- `TEST-INT-003`: Recognition & liveness same-`track_id`/same-frame enforcement (reject mismatched tracks).
+- `TEST-INT-004`: `MOD-AUTH` to `MOD-HAL` start request, ack, and independent expiry.
+- `TEST-INT-005`: `forklift_running` state transitions (`NOT_RUNNING` -> `PENDING` -> `AUTHORIZED` -> `RUNNING`).
+- `TEST-INT-006`: Database persistence & `MOD-AUTH` fail-closed on DB lock.
+- `TEST-INT-007`: Software ignition simulator end-to-end flows (`TEST-ACC-001`–`TEST-ACC-022`).
+- `TEST-INT-008`: Build-profile API restriction (`POST /api/authentication/start` enabled in `laptop_dev`, **disabled/`404` in `vehicle_prod`**).
+- `TEST-INT-009`: Power-management safe shutdown, auto-restart, DB integrity check, and fresh-session recovery.
 
 ---
 
-## SECTION 23 — Fault-Injection Testing (`FT-*`, proposed IDs)
+## SECTION 22 — Security Testing (`TEST-SEC-*`, proposed IDs)
 
-- `FT-01`: Camera disconnection mid-session (`TC-13`).
-- `FT-02`–`FT-03`: Model load checksum failure & runtime inference crash (`TC-14`).
-- `FT-04`–`FT-05`: Database unavailable/locked & database corruption (`TC-15`).
-- `FT-06`–`FT-07`: Pi process crash (`kill -9` -> `systemd` restart) & abrupt Pi power interruption (`TC-17`).
-- `FT-08`–`FT-09`: Controller disconnection & acknowledgement timeout (`TC-16`).
-- `FT-10`: `forklift_running` signal loss -> `RUNNING_STATE_UNKNOWN` (new starts blocked; running forklift uninterrupted).
-- `FT-11`: Authorization expiry on controller while Pi is disconnected/crashed.
-- `FT-12`: Power-management auto-restart failure simulation & recovery verification (`TC-21`).
-- `FT-13`: Reboot with prior `AUTHORIZED` session data -> verify zero stale authorization reuse.
-- **Mandatory Assertion:** Across `FT-01`–`FT-13`, verify **zero** Pi, app, camera, DB, or controller faults interrupt an already-running forklift.
+- `TEST-SEC-001`–`TEST-SEC-003`: Printed photo, phone display, and video replay attacks (`TEST-ACC-010`–`TEST-ACC-012`).
+- `TEST-SEC-004`: Unauthorized enrollment & unauthenticated admin API calls.
+- `TEST-SEC-005`: Inactive operator biometric match denial (`OPERATOR_INACTIVE`, `TEST-ACC-003`).
+- `TEST-SEC-006`: Ambiguous identity margin rejection (`REC_002`).
+- `TEST-SEC-007`–`TEST-SEC-009`: Session replay, stale authorization, and duplicate authorization command rejection (`TEST-ACC-018`, `TEST-ACC-019`).
+- `TEST-SEC-010`: Controller communication loss fail-closed (`TEST-ACC-016`).
+- `TEST-SEC-011`: Unauthorized API requests & SQL/schema injection attempts.
+- `TEST-SEC-012`: **Production API exposure test:** verify `POST /api/authentication/start` is unreachable in `vehicle_prod` even if dev env vars are set.
+
+---
+
+## SECTION 23 — Fault-Injection Testing (`TEST-FAULT-*`, proposed IDs)
+
+- `TEST-FAULT-001`: Camera disconnection mid-session (`TEST-ACC-013`).
+- `TEST-FAULT-002`–`TEST-FAULT-003`: Model load checksum failure & runtime inference crash (`TEST-ACC-014`).
+- `TEST-FAULT-004`–`TEST-FAULT-005`: Database unavailable/locked & database corruption (`TEST-ACC-015`).
+- `TEST-FAULT-006`–`TEST-FAULT-007`: Pi process crash (`kill -9` -> `systemd` restart) & abrupt Pi power interruption (`TEST-ACC-017`).
+- `TEST-FAULT-008`–`TEST-FAULT-009`: Controller disconnection & acknowledgement timeout (`TEST-ACC-016`).
+- `TEST-FAULT-010`: `forklift_running` signal loss -> `RUNNING_STATE_UNKNOWN` (new starts blocked; running forklift uninterrupted).
+- `TEST-FAULT-011`: Authorization expiry on controller while Pi is disconnected/crashed.
+- `TEST-FAULT-012`: Power-management auto-restart failure simulation & recovery verification (`TEST-ACC-021`).
+- `TEST-FAULT-013`: Reboot with prior `AUTHORIZED` session data -> verify zero stale authorization reuse.
+- **Mandatory Assertion:** Across `TEST-FAULT-001`–`TEST-FAULT-013`, verify **zero** Pi, app, camera, DB, or controller faults interrupt an already-running forklift.
 
 ---
 
@@ -621,7 +623,7 @@ Every `AuthenticationEvent` and `SystemEvent` MUST include: `event_id` (UUID), `
 
 Validation is strictly staged across three separated tiers:
 1. **Tier 1 — Laptop Simulation (`laptop_dev`):** Full software, FSM, API, and fault-injection verification with zero vehicle wiring.
-2. **Tier 2 — Hardware-Bench Validation (`bench_test`):** RPi 5 benchmarking, camera/lighting trials, isolated `forklift_running` bench signals, independent controller expiry, parallel supervisor override (`TC-20`), and power-management auto-restart.
+2. **Tier 2 — Hardware-Bench Validation (`bench_test`):** RPi 5 benchmarking, camera/lighting trials, isolated `forklift_running` bench signals, independent controller expiry, parallel supervisor override (`TEST-ACC-020`), and power-management auto-restart.
 3. **Tier 3 — Controlled Vehicle Validation (`vehicle_prod`):** Executed **only** under an approved OEM, electrical engineering, and industrial safety integration plan. **Passing software tests does NOT establish functional safety certification.**
 
 ---
@@ -665,49 +667,49 @@ Validation is strictly staged across three separated tiers:
 
 ## SECTION 27 — Requirement Traceability
 
-*(Test IDs `UT-*`, `IT-*`, `ST-*`, `FT-*` are proposed technical test identifiers mapped to PRD `TC-*` and Architecture sections.)*
+*(Test IDs `TEST-UNIT-*`, `TEST-INT-*`, `TEST-SEC-*`, `TEST-FAULT-*` are proposed technical test identifiers mapped to PRD `TEST-ACC-*` and Architecture sections.)*
 
 | Requirement ID | Requirement | Technical Section | Module | Test ID (Proposed / PRD) |
 |---|---|---|---|---|
-| **OBJ-01** | Restrict start to registered active operators (`TBD` FAR/FRR) | Sec 5.6, 5.8–5.10 | `MOD-ENR`, `MOD-REC`, `MOD-AUTH` | `UT-REC-01`, `IT-01`, `TC-01`, `TC-22` |
-| **OBJ-02** | 100% offline operation | Sec 3, 9, 17–19 | All | `IT-01`, `IT-07` |
-| **OBJ-03** | Prevent presentation attacks | Sec 5.7 | `MOD-LIV` | `ST-01`–`ST-03`, `TC-10`–`TC-12` |
-| **OBJ-04** | Validate full stack on Laptop (Env A) | Sec 17, 20–23 | `MOD-HAL` (Simulator) | `IT-07`, `TC-01`–`TC-22` |
+| **OBJ-01** | Restrict start to registered active operators (`TBD` FAR/FRR) | Sec 5.6, 5.8–5.10 | `MOD-ENR`, `MOD-REC`, `MOD-AUTH` | `TEST-UNIT-REC-01`, `TEST-INT-001`, `TEST-ACC-001`, `TEST-ACC-022` |
+| **OBJ-02** | 100% offline operation | Sec 3, 9, 17–19 | All | `TEST-INT-001`, `TEST-INT-007` |
+| **OBJ-03** | Prevent presentation attacks | Sec 5.7 | `MOD-LIV` | `TEST-SEC-001`–`TEST-SEC-003`, `TEST-ACC-010`–`TEST-ACC-012` |
+| **OBJ-04** | Validate full stack on Laptop (Env A) | Sec 17, 20–23 | `MOD-HAL` (Simulator) | `TEST-INT-007`, `TEST-ACC-001`–`TEST-ACC-022` |
 | **OBJ-05** | Deploy & benchmark on RPi 5 (Env B) | Sec 16, 18, 19 | `MOD-DET`, `MOD-REC`, `MOD-LIV` | Tier 2 RPi Benchmark |
-| **OBJ-06** | Industrial electrical & functional safety | Sec 6.1–6.6 | `MOD-HAL`, Interlock | `FT-08`–`FT-13`, Tier 2/3 |
-| **FR-001** | Camera initialization & acquisition | Sec 5.1 | `MOD-CAM` | `UT-CAM-01` |
-| **FR-002** | Camera disconnection detection | Sec 5.1, 11 | `MOD-CAM`, `MOD-MON` | `FT-01`, `TC-13` |
-| **FR-003** | Real-time face & landmark detection | Sec 5.2 | `MOD-DET` | `UT-DET-01` |
-| **FR-004** | Single-face & quality validation gate | Sec 5.4 | `MOD-QUA` | `UT-QUA-01`, `TC-04`–`TC-08` |
-| **FR-005** | Unbounded guided enrollment + permanent IDs | Sec 5.8, 9 | `MOD-ENR`, `MOD-REPO` | `UT-ENR-01`, `IT-02` |
-| **FR-006** | Embedding extraction & all-enrolled matching | Sec 5.6, 5.9 | `MOD-REC`, `MOD-REPO` | `UT-REC-01`, `IT-01` |
-| **FR-007** | Multi-frame verification ($K$-of-$N$) | Sec 5.10 | `MOD-AUTH` | `UT-AUTH-01` |
-| **FR-008** | Inactive operator detection (`OPERATOR_INACTIVE`) | Sec 5.6, 5.9, 5.10 | `MOD-REPO`, `MOD-AUTH` | `ST-05`, `TC-03` |
-| **FR-009** | Presentation-attack (liveness) detection | Sec 5.7 | `MOD-LIV` | `UT-LIV-01`, `IT-03`, `ST-01`–`03` |
-| **FR-010** | Deny-by-default deterministic authorization | Sec 5.10 | `MOD-AUTH` | `UT-AUTH-01` |
-| **FR-011** | Short-lived session binding (`EXPIRED` if unused) | Sec 5.11, 6.2 | `MOD-SESS`, `MOD-HAL` | `UT-SESS-01`, `FT-11`, `TC-18` |
-| **FR-012** | Software ignition simulator (Env A) | Sec 17 | `MOD-HAL` (Simulator) | `IT-07` |
-| **FR-013** | Isolated interlock controller interface (Env B) | Sec 6.1, 6.2 | `MOD-HAL` | `IT-04`, `FT-08`–`FT-09` |
-| **FR-014** | Admin authentication & access control | Sec 8, 13 | `API` | `UT-API-01`, `ST-04`, `ST-11` |
-| **FR-015** | Operator lifecycle operations | Sec 5.8, 5.9 | `MOD-ENR`, `MOD-REPO` | `UT-ENR-01`, `UT-REPO-01` |
-| **FR-016** | Audit log viewing & filtering | Sec 8, 12 | `API`, `MOD-MON` | `UT-LOG-01` |
-| **FR-017** | Offline SQLite persistence (WAL + integrity) | Sec 9 | `MOD-REPO` | `UT-DB-01`, `FT-04`–`FT-05` |
-| **FR-018** | Live diagnostics & health checks | Sec 8, 12 | `API`, `MOD-MON` | `UT-LOG-01`, `IT-06` |
-| **FR-019** | Fail-closed fault handling | Sec 5.10, 11 | `MOD-AUTH`, `MOD-MON` | `FT-01`–`FT-13` |
-| **FR-020** | Zero-network autonomous execution | Sec 3, 17–19 | All | `IT-01` |
-| **FR-021** | Supervisor emergency override key switch | Sec 6.5 | `MOD-HAL`, Interlock | `TC-20` (Tier 2/3) |
-| **FR-022** | Backup battery, protected charging & safe shutdown | Sec 7 | `MOD-PWR` | `UT-PWR-01`, `IT-09`, `FT-12`–`13` |
-| **FR-023** | Maximum ignition wait timeout (`TBD`) | Sec 5.11, 10 | `MOD-SESS` | `UT-SESS-01`, `TC-04`, `TC-06` |
-| **FR-024** | Same-track recognition & liveness binding (`SAFETY-007`) | Sec 5.3, 5.7, 5.10 | `MOD-TRK`, `MOD-LIV`, `MOD-AUTH` | `UT-TRK-01`, `IT-03` |
-| **FR-025** | Isolated `forklift_running` input (`SAFETY-003`, `SAFETY-004`) | Sec 6.3 | `MOD-HAL`, `MOD-AUTH` | `UT-RUN-01`, `IT-05`, `FT-10` |
-| **FR-026** | Independent controller expiry enforcement (`SAFETY-002`) | Sec 6.2 | `MOD-HAL`, Controller | `FT-11`, `IT-04` |
-| **FR-027** | Parallel-only supervisor override (`SAFETY-008`, `SAFETY-011`) | Sec 6.5 | `MOD-HAL`, Override | `TC-20` |
-| **FR-028** | Automatic RPi restart after safe shutdown (`SAFETY-012`) | Sec 7 | `MOD-PWR` | `UT-PWR-01`, `IT-09`, `FT-12`–`13` |
-| **FR-029** | Disable `POST /api/authentication/start` in `vehicle_prod` (`SAFETY-010`) | Sec 8, 19 | `API` | `UT-API-01`, `IT-08`, `ST-12` |
-| **NFR-001**–**016** | Performance, latency, reliability, offline, security, privacy, portability, RPi, scale, power | Sec 9, 13–19 | All | `ST-*`, `FT-*`, Tier 2 Benchmarks |
-| **ARCH-TRK** | Same-track/same-frame recognition + liveness (`SYSTEM_ARCHITECTURE` v1.1) | Sec 5.3, 5.7, 5.10 | `MOD-TRK`, `MOD-LIV`, `MOD-AUTH` | `UT-TRK-01`, `IT-03` |
-| **ARCH-RUN** | Isolated `forklift_running` & 5-state model (`SYSTEM_ARCHITECTURE` v1.1) | Sec 6.3 | `MOD-HAL`, `MOD-AUTH` | `UT-RUN-01`, `IT-05`, `FT-10` |
-| **ARCH-API** | `POST /api/authentication/start` disabled in vehicle builds (`SYSTEM_ARCHITECTURE` v1.1) | Sec 8, 19 | `API` | `UT-API-01`, `IT-08`, `ST-12` |
+| **OBJ-06** | Industrial electrical & functional safety | Sec 6.1–6.6 | `MOD-HAL`, Interlock | `TEST-FAULT-008`–`TEST-FAULT-013`, Tier 2/3 |
+| **FR-001** | Camera initialization & acquisition | Sec 5.1 | `MOD-CAM` | `TEST-UNIT-CAM-01` |
+| **FR-002** | Camera disconnection detection | Sec 5.1, 11 | `MOD-CAM`, `MOD-MON` | `TEST-FAULT-001`, `TEST-ACC-013` |
+| **FR-003** | Real-time face & landmark detection | Sec 5.2 | `MOD-DET` | `TEST-UNIT-DET-01` |
+| **FR-004** | Single-face & quality validation gate | Sec 5.4 | `MOD-QUA` | `TEST-UNIT-QUA-01`, `TEST-ACC-004`–`TEST-ACC-008` |
+| **FR-005** | Unbounded guided enrollment + permanent IDs | Sec 5.8, 9 | `MOD-ENR`, `MOD-REPO` | `TEST-UNIT-ENR-01`, `TEST-INT-002` |
+| **FR-006** | Embedding extraction & all-enrolled matching | Sec 5.6, 5.9 | `MOD-REC`, `MOD-REPO` | `TEST-UNIT-REC-01`, `TEST-INT-001` |
+| **FR-007** | Multi-frame verification ($K$-of-$N$) | Sec 5.10 | `MOD-AUTH` | `TEST-UNIT-AUTH-01` |
+| **FR-008** | Inactive operator detection (`OPERATOR_INACTIVE`) | Sec 5.6, 5.9, 5.10 | `MOD-REPO`, `MOD-AUTH` | `TEST-SEC-005`, `TEST-ACC-003` |
+| **FR-009** | Presentation-attack (liveness) detection | Sec 5.7 | `MOD-LIV` | `TEST-UNIT-LIV-01`, `TEST-INT-003`, `TEST-SEC-001`–`03` |
+| **FR-010** | Deny-by-default deterministic authorization | Sec 5.10 | `MOD-AUTH` | `TEST-UNIT-AUTH-01` |
+| **FR-011** | Short-lived session binding (`EXPIRED` if unused) | Sec 5.11, 6.2 | `MOD-SESS`, `MOD-HAL` | `TEST-UNIT-SESS-01`, `TEST-FAULT-011`, `TEST-ACC-018` |
+| **FR-012** | Software ignition simulator (Env A) | Sec 17 | `MOD-HAL` (Simulator) | `TEST-INT-007` |
+| **FR-013** | Isolated interlock controller interface (Env B) | Sec 6.1, 6.2 | `MOD-HAL` | `TEST-INT-004`, `TEST-FAULT-008`–`TEST-FAULT-009` |
+| **FR-014** | Admin authentication & access control | Sec 8, 13 | `API` | `TEST-UNIT-API-01`, `TEST-SEC-004`, `TEST-SEC-011` |
+| **FR-015** | Operator lifecycle operations | Sec 5.8, 5.9 | `MOD-ENR`, `MOD-REPO` | `TEST-UNIT-ENR-01`, `TEST-UNIT-REPO-01` |
+| **FR-016** | Audit log viewing & filtering | Sec 8, 12 | `API`, `MOD-MON` | `TEST-UNIT-LOG-01` |
+| **FR-017** | Offline SQLite persistence (WAL + integrity) | Sec 9 | `MOD-REPO` | `TEST-UNIT-DB-01`, `TEST-FAULT-004`–`TEST-FAULT-005` |
+| **FR-018** | Live diagnostics & health checks | Sec 8, 12 | `API`, `MOD-MON` | `TEST-UNIT-LOG-01`, `TEST-INT-006` |
+| **FR-019** | Fail-closed fault handling | Sec 5.10, 11 | `MOD-AUTH`, `MOD-MON` | `TEST-FAULT-001`–`TEST-FAULT-013` |
+| **FR-020** | Zero-network autonomous execution | Sec 3, 17–19 | All | `TEST-INT-001` |
+| **FR-021** | Supervisor emergency override key switch | Sec 6.5 | `MOD-HAL`, Interlock | `TEST-ACC-020` (Tier 2/3) |
+| **FR-022** | Backup battery, protected charging & safe shutdown | Sec 7 | `MOD-PWR` | `TEST-UNIT-PWR-01`, `TEST-INT-009`, `TEST-FAULT-012`–`13` |
+| **FR-023** | Maximum ignition wait timeout (`TBD`) | Sec 5.11, 10 | `MOD-SESS` | `TEST-UNIT-SESS-01`, `TEST-ACC-004`, `TEST-ACC-006` |
+| **FR-024** | Same-track recognition & liveness binding (`SAFETY-007`) | Sec 5.3, 5.7, 5.10 | `MOD-TRK`, `MOD-LIV`, `MOD-AUTH` | `TEST-UNIT-TRK-01`, `TEST-INT-003` |
+| **FR-025** | Isolated `forklift_running` input (`SAFETY-003`, `SAFETY-004`) | Sec 6.3 | `MOD-HAL`, `MOD-AUTH` | `TEST-UNIT-RUN-01`, `TEST-INT-005`, `TEST-FAULT-010` |
+| **FR-026** | Independent controller expiry enforcement (`SAFETY-002`) | Sec 6.2 | `MOD-HAL`, Controller | `TEST-FAULT-011`, `TEST-INT-004` |
+| **FR-027** | Parallel-only supervisor override (`SAFETY-008`, `SAFETY-011`) | Sec 6.5 | `MOD-HAL`, Override | `TEST-ACC-020` |
+| **FR-028** | Automatic RPi restart after safe shutdown (`SAFETY-012`) | Sec 7 | `MOD-PWR` | `TEST-UNIT-PWR-01`, `TEST-INT-009`, `TEST-FAULT-012`–`13` |
+| **FR-029** | Disable `POST /api/authentication/start` in `vehicle_prod` (`SAFETY-010`) | Sec 8, 19 | `API` | `TEST-UNIT-API-01`, `TEST-INT-008`, `TEST-SEC-012` |
+| **NFR-001**–**016** | Performance, latency, reliability, offline, security, privacy, portability, RPi, scale, power | Sec 9, 13–19 | All | `TEST-SEC-*`, `TEST-FAULT-*`, Tier 2 Benchmarks |
+| **ARCH-TRK** | Same-track/same-frame recognition + liveness (`SYSTEM_ARCHITECTURE` v1.1) | Sec 5.3, 5.7, 5.10 | `MOD-TRK`, `MOD-LIV`, `MOD-AUTH` | `TEST-UNIT-TRK-01`, `TEST-INT-003` |
+| **ARCH-RUN** | Isolated `forklift_running` & 5-state model (`SYSTEM_ARCHITECTURE` v1.1) | Sec 6.3 | `MOD-HAL`, `MOD-AUTH` | `TEST-UNIT-RUN-01`, `TEST-INT-005`, `TEST-FAULT-010` |
+| **ARCH-API** | `POST /api/authentication/start` disabled in vehicle builds (`SYSTEM_ARCHITECTURE` v1.1) | Sec 8, 19 | `API` | `TEST-UNIT-API-01`, `TEST-INT-008`, `TEST-SEC-012` |
 
 ---
 
@@ -745,20 +747,20 @@ Validation is strictly staged across three separated tiers:
 | `TRSK-01` | AI false acceptance | Low–Med | Critical | High | Calibrated $\tau_{sim}$ + $\Delta_{margin}$, $K$-of-$N$, liveness | Extended impostor FAR suite | AI/ML Eng |
 | `TRSK-02` | AI false rejection | Medium | Medium | Medium | Multi-sample enrollment, quality feedback | FRR lighting/PPE trials | AI/ML Eng |
 | `TRSK-03` | Liveness bypass | Medium | Critical | High | Dedicated anti-spoofing bound to same `track_id` | Physical print/screen/video suite | AI/ML Eng |
-| `TRSK-04` | Face tracking instability | Medium | Medium | Medium | Calibrated IoU & `max_lost_frames`; clean restart | `UT-TRK-01`, `IT-03` | CV Eng |
-| `TRSK-05` | Poor lighting | High | High | High | Exposure gate, WDR/IR camera eval | `TC-06` lighting stress | Embedded Eng |
-| `TRSK-06` | PPE recognition issues | Medium | High | High | Enroll & calibrate with site PPE | `TC-09` PPE tests | AI/ML Eng |
-| `TRSK-07` | Large operator DB performance | Low–Med | Medium | Medium | Vectorized NumPy + scale benchmark | `TC-22` max-scale test | Backend / AI |
+| `TRSK-04` | Face tracking instability | Medium | Medium | Medium | Calibrated IoU & `max_lost_frames`; clean restart | `TEST-UNIT-TRK-01`, `TEST-INT-003` | CV Eng |
+| `TRSK-05` | Poor lighting | High | High | High | Exposure gate, WDR/IR camera eval | `TEST-ACC-006` lighting stress | Embedded Eng |
+| `TRSK-06` | PPE recognition issues | Medium | High | High | Enroll & calibrate with site PPE | `TEST-ACC-009` PPE tests | AI/ML Eng |
+| `TRSK-07` | Large operator DB performance | Low–Med | Medium | Medium | Vectorized NumPy + scale benchmark | `TEST-ACC-022` max-scale test | Backend / AI |
 | `TRSK-08` | RPi thermal throttling | Medium | High | High | Active cooling, thermal monitoring | RPi 5 sustained soak | RPi Eng |
-| `TRSK-09` | Camera failure | Medium | High | High | Frame/disconnect watchdog -> `ERROR` | `FT-01` (`TC-13`) | Embedded Eng |
-| `TRSK-10` | Database corruption | Low | High | High | SQLite WAL, `integrity_check`, backups | `FT-05`, `TC-17` | DB Architect |
-| `TRSK-11` | Controller comm failure | Low–Med | Critical | High | Heartbeat -> `ERROR` (never stop running) | `FT-08`–`09` | Industrial Eng |
-| `TRSK-12` | Running-state input failure | Low–Med | High | High | `RUNNING_STATE_UNKNOWN` blocks new start | `FT-10` | Industrial Eng |
-| `TRSK-13` | Power failure | Medium | High | High | Protected DC-DC + backup battery + WAL | `FT-07`, `TC-17` | Embedded Eng |
-| `TRSK-14` | Automatic restart failure | Low–Med | High | High | Hardware-driven restart independent of app | `FT-12` (`TC-21`) | Embedded Eng |
+| `TRSK-09` | Camera failure | Medium | High | High | Frame/disconnect watchdog -> `ERROR` | `TEST-FAULT-001` (`TEST-ACC-013`) | Embedded Eng |
+| `TRSK-10` | Database corruption | Low | High | High | SQLite WAL, `integrity_check`, backups | `TEST-FAULT-005`, `TEST-ACC-017` | DB Architect |
+| `TRSK-11` | Controller comm failure | Low–Med | Critical | High | Heartbeat -> `ERROR` (never stop running) | `TEST-FAULT-008`–`09` | Industrial Eng |
+| `TRSK-12` | Running-state input failure | Low–Med | High | High | `RUNNING_STATE_UNKNOWN` blocks new start | `TEST-FAULT-010` | Industrial Eng |
+| `TRSK-13` | Power failure | Medium | High | High | Protected DC-DC + backup battery + WAL | `TEST-FAULT-007`, `TEST-ACC-017` | Embedded Eng |
+| `TRSK-14` | Automatic restart failure | Low–Med | High | High | Hardware-driven restart independent of app | `TEST-FAULT-012` (`TEST-ACC-021`) | Embedded Eng |
 | `TRSK-15` | Electric forklift incompatibility | Medium | High | High | Separate `FG-DEC-029` OEM interface study | OEM engineering review | Industrial Eng |
-| `TRSK-16` | Unauthorized override | Low–Med | High | High | Supervisor-only physical key + mandatory log | `TC-20` & audit | Site Safety |
-| `TRSK-17` | Production API exposure | Low | Critical | High | Router omits `POST /api/authentication/start` | `IT-08`, `ST-12` | Backend / Sec |
+| `TRSK-16` | Unauthorized override | Low–Med | High | High | Supervisor-only physical key + mandatory log | `TEST-ACC-020` & audit | Site Safety |
+| `TRSK-17` | Production API exposure | Low | Critical | High | Router omits `POST /api/authentication/start` | `TEST-INT-008`, `TEST-SEC-012` | Backend / Sec |
 
 ---
 
