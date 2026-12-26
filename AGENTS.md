@@ -4,13 +4,13 @@
 |---|---|
 | **Title** | ForkliftGuard — Agent Governance and Engineering Execution Rules |
 | **Filename** | `AGENTS.md` |
-| **Version** | `1.0.2` |
+| **Version** | `1.0.5` |
 | **Date** | `2026-12-26` |
 | **Status** | Draft — Engineering Review Required |
 | **Project** | ForkliftGuard |
 | **Scope** | All AI coding agents, reviewers, integrators, and verification agents |
 | **Document Owner** | Principal Integrator / Engineering Orchestrator (`Agent 0`) |
-| **Source Documents** | [docs/PRD.md](docs/PRD.md) (v1.2.1); [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) (v1.1.3-provisional); [docs/TECHNICAL_SPECIFICATION.md](docs/TECHNICAL_SPECIFICATION.md) (v1.0.3); [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) (v1.0.3); [docs/TESTING_AND_VALIDATION.md](docs/TESTING_AND_VALIDATION.md) (v1.0.3); [docs/DECISIONS.md](docs/DECISIONS.md) (v1.0.3) |
+| **Source Documents** | [docs/PRD.md](docs/PRD.md) (v1.2.1); [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) (v1.1.4-provisional); [docs/TECHNICAL_SPECIFICATION.md](docs/TECHNICAL_SPECIFICATION.md) (v1.0.4); [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) (v1.0.4); [docs/TESTING_AND_VALIDATION.md](docs/TESTING_AND_VALIDATION.md) (v1.0.5); [docs/DECISIONS.md](docs/DECISIONS.md) (v1.0.6) |
 
 ### Revision History
 
@@ -19,6 +19,9 @@
 | `1.0.0` | `2026-12-25` | Principal Architect & Multi-Agent Orchestrator | Initial master agent-governance document establishing roles, boundaries, 19-phase execution, safety invariants, handoffs, and release audit rules. |
 | `1.0.1` | `2026-12-26` | Principal Integrator (`Agent 0`) | Added `docs/DECISIONS.md` (`FG-DEC-*`) to governing documents and hierarchy; replaced `file:///` links with repository-relative links; synchronized document version references. |
 | `1.0.2` | `2026-12-26` | Principal Integrator (`Agent 0`) | Synchronized governing document version references to the post-correction baseline (`PRD` v1.2.1, `ARCH` v1.1.3-provisional, `TECH`/`PLAN`/`T&V`/`DECISIONS` v1.0.3). |
+| `1.0.3` | `2026-12-26` | Principal Integrator (`Agent 0`) | Clarified that AI agents may review but only named human approvers may approve Gate A documents or decisions. |
+| `1.0.4` | `2026-12-26` | Principal Integrator (`Agent 0`) | Synchronized governing document references to `DECISIONS.md` v1.0.5. |
+| `1.0.5` | `2026-12-26` | Principal Integrator (`Agent 0`) | Synchronized current governing-document references after PH-00 corrections. |
 
 ---
 
@@ -56,6 +59,8 @@ Build a reliable, offline-capable biometric authentication and start-authorizati
 | `TECHNICAL_SPECIFICATION.md` | Technical implementation details | Follow implementation constraints |
 | `IMPLEMENTATION_PLAN.md` | 19 development phases | Follow execution sequence |
 | `TESTING_AND_VALIDATION.md` | Validation and acceptance criteria | Prove correctness |
+
+**Approval Authority:** AI agents may review documents and decisions, but only named human approvers may approve them. Gate checklists MUST identify each human approver by name; role labels or agent identities do not constitute approval.
 
 **Mandatory Document & Decision Rules:**
 1. Agents MUST read the relevant documentation (including `docs/DECISIONS.md`) before starting work or proposing architecture/technical changes.
