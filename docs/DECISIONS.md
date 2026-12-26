@@ -6,7 +6,7 @@
 | **Project** | ForkliftGuard |
 | **Document Type** | Architecture Decision Records and Engineering Decision Register |
 | **Version** | `1.0.6` |
-| **Status** | Draft — Pending Engineering Review |
+| **Status** | Frozen Baseline (Env A Software Development — Formal Human Approval Pending for Env B/C/D Hardware & Vehicle Gates) |
 | **Created Date** | `2026-12-25` |
 | **Last Updated** | `2026-12-26` |
 | **Document Owner** | Principal Systems Architect |

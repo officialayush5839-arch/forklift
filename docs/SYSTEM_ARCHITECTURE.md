@@ -3,7 +3,7 @@
 **Document ID:** `FG-ARCH-001`  
 **Project Name:** ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System  
 **Version:** 1.1.4-provisional
-**Status:** Provisional — Pending Engineering, Safety, and OEM Review  
+**Status:** Frozen Baseline (Env A Software Development — Formal Human Approval Pending for Env B/C/D Hardware & Vehicle Gates)  
 
 ---
 

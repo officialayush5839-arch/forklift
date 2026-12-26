@@ -1,7 +1,7 @@
 # ForkliftGuard — Product Requirements Document (PRD)
 
 **Product Name:** ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System  
-**Document Status:** Draft — Baseline for Engineering Review  
+**Document Status:** Frozen Baseline (Env A Software Development — Formal Human Approval Pending for Env B/C/D Hardware & Vehicle Gates)  
 **Target Environments:** Environment A (Laptop Development Prototype) & Environment B (Raspberry Pi 5 Target Deployment)  
 
 ---
@@ -13,7 +13,7 @@
 | **Document ID** | FG-PRD-001 |
 | **Version** | 1.2.1 |
 | **Date** | 2026-12-26 |
-| **Status** | Draft (Pending Engineering & OEM Review) |
+| **Status** | Frozen Baseline (Env A Software Development — Formal Human Approval Pending for Env B/C/D Hardware & Vehicle Gates) |
 | **Author(s)** | Senior Product Manager / AI-ML Architect / Embedded & Industrial Automation Engineering |
 | **Reviewers** | TBD (Embedded Systems Lead, Industrial Safety Engineer, Forklift OEM Representative, Security Lead) |
 | **Target Repository Path** | `docs/PRD.md` |
