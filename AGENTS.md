@@ -4,19 +4,20 @@
 |---|---|
 | **Title** | ForkliftGuard — Agent Governance and Engineering Execution Rules |
 | **Filename** | `AGENTS.md` |
-| **Version** | `1.0.0` |
-| **Date** | `2026-12-25` |
+| **Version** | `1.0.1` |
+| **Date** | `2026-12-26` |
 | **Status** | Draft — Engineering Review Required |
 | **Project** | ForkliftGuard |
 | **Scope** | All AI coding agents, reviewers, integrators, and verification agents |
 | **Document Owner** | Principal Integrator / Engineering Orchestrator (`Agent 0`) |
-| **Source Documents** | [docs/PRD.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/PRD.md) (v1.1.0); [docs/SYSTEM_ARCHITECTURE.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/SYSTEM_ARCHITECTURE.md) (v1.1.0-provisional); [docs/TECHNICAL_SPECIFICATION.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/TECHNICAL_SPECIFICATION.md) (v1.0.0); [docs/IMPLEMENTATION_PLAN.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/IMPLEMENTATION_PLAN.md) (v1.0.0); [docs/TESTING_AND_VALIDATION.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/TESTING_AND_VALIDATION.md) (v1.0.0) |
+| **Source Documents** | [docs/PRD.md](docs/PRD.md) (v1.2.0); [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) (v1.1.1-provisional); [docs/TECHNICAL_SPECIFICATION.md](docs/TECHNICAL_SPECIFICATION.md) (v1.0.1); [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) (v1.0.1); [docs/TESTING_AND_VALIDATION.md](docs/TESTING_AND_VALIDATION.md) (v1.0.1); [docs/DECISIONS.md](docs/DECISIONS.md) (v1.0.1) |
 
 ### Revision History
 
 | Version | Date | Author | Summary of Changes |
 |---|---|---|---|
 | `1.0.0` | `2026-12-25` | Principal Architect & Multi-Agent Orchestrator | Initial master agent-governance document establishing roles, boundaries, 19-phase execution, safety invariants, handoffs, and release audit rules. |
+| `1.0.1` | `2026-12-26` | Principal Integrator (`Agent 0`) | Added `docs/DECISIONS.md` (`FG-DEC-*`) to governing documents and hierarchy; replaced `file:///` links with repository-relative links; synchronized document version references. |
 
 ---
 
@@ -37,28 +38,30 @@ Build a reliable, offline-capable biometric authentication and start-authorizati
 ## SECTION 2 — GOVERNING ENGINEERING DOCUMENTS
 
 ### Source-of-Truth Hierarchy
-1. Explicit industrial safety invariants and approved safety constraints.
+1. Explicit industrial safety invariants (`SAFETY-001`–`SAFETY-015`) and approved safety constraints.
 2. Approved PRD requirements (`docs/PRD.md`).
-3. Approved System Architecture (`docs/SYSTEM_ARCHITECTURE.md`).
-4. Approved Technical Specification (`docs/TECHNICAL_SPECIFICATION.md`).
-5. Approved Testing and Validation Strategy (`docs/TESTING_AND_VALIDATION.md`).
-6. Approved Implementation Plan (`docs/IMPLEMENTATION_PLAN.md`).
-7. Repository implementation and existing conventions.
+3. Approved engineering and architecture decisions (`docs/DECISIONS.md`, `FG-DEC-*`).
+4. Approved System Architecture (`docs/SYSTEM_ARCHITECTURE.md`).
+5. Approved Technical Specification (`docs/TECHNICAL_SPECIFICATION.md`).
+6. Approved Testing and Validation Strategy (`docs/TESTING_AND_VALIDATION.md`).
+7. Approved Implementation Plan (`docs/IMPLEMENTATION_PLAN.md`).
+8. Repository implementation and existing conventions.
 
 | Document | Responsibility | Agent Usage |
 |---|---|---|
 | `PRD.md` | Product requirements | Determine required behavior |
+| `DECISIONS.md` | Authoritative decision register (`FG-DEC-*`) | Check decision status, trade-offs, and approval authority |
 | `SYSTEM_ARCHITECTURE.md` | Component structure and interactions | Respect architectural boundaries |
 | `TECHNICAL_SPECIFICATION.md` | Technical implementation details | Follow implementation constraints |
 | `IMPLEMENTATION_PLAN.md` | 19 development phases | Follow execution sequence |
 | `TESTING_AND_VALIDATION.md` | Validation and acceptance criteria | Prove correctness |
 
-**Mandatory Document Rules:**
-1. Agents MUST read the relevant documentation before starting work.
-2. Agents MUST NOT contradict approved documents.
-3. Agents MUST NOT silently change requirements or invent missing requirements.
-4. Architectural changes require documented review.
-5. Safety-related changes require additional independent review.
+**Mandatory Document & Decision Rules:**
+1. Agents MUST read the relevant documentation (including `docs/DECISIONS.md`) before starting work or proposing architecture/technical changes.
+2. Agents MUST NOT contradict approved documents or approved `FG-DEC-*` decisions.
+3. Agents MUST NOT treat an `OPEN` or `PROPOSED` decision in `docs/DECISIONS.md` as an approved implementation instruction.
+4. New architectural choices MUST be registered in `docs/DECISIONS.md` (`FG-DEC-*`) before or alongside affected implementation, and superseded decisions MUST remain traceable.
+5. Safety-critical decisions require their designated specialist and approval authority; safety-related changes require additional independent review.
 6. Any documentation conflict MUST be reported as an engineering blocker to `Agent 0` before affected implementation proceeds (never silently choose an interpretation that could alter safety behavior).
 
 ---
@@ -69,7 +72,7 @@ Build a reliable, offline-capable biometric authentication and start-authorizati
 
 ### Agent 0 — Principal Integrator / Engineering Orchestrator
 - **Primary Responsibility:** Overall project coordination and integration.
-- **Responsibilities:** Understand all 5 engineering documents; assign implementation tasks; maintain phase progress; define task dependencies; prevent overlapping edits; resolve module ownership conflicts; review handoffs; integrate approved work; coordinate testing; track blockers; maintain consistency; ensure no phase is marked `DONE` without evidence.
+- **Responsibilities:** Understand all six engineering documents; assign implementation tasks; maintain phase progress; define task dependencies; prevent overlapping edits; resolve module ownership conflicts; review handoffs; integrate approved work; coordinate testing; track blockers; maintain consistency; ensure no phase is marked `DONE` without evidence.
 - **Restrictions:** Must NOT override industrial safety invariants; must NOT accept undocumented architectural changes; must NOT mark work complete based only on verbal claims; must NOT approve its own safety-critical work without independent review.
 
 ### Agent 1 — Backend and Application Architecture Engineer
@@ -156,7 +159,7 @@ Agents MUST follow the exact 19-phase sequence and phase names in `docs/IMPLEMEN
 ## SECTION 6 — STANDARD AGENT EXECUTION WORKFLOW
 
 Every implementation task MUST follow this 9-step sequence:
-1. **Read:** Read relevant `PRD.md`, `SYSTEM_ARCHITECTURE.md`, `TECHNICAL_SPECIFICATION.md`, `IMPLEMENTATION_PLAN.md`, `TESTING_AND_VALIDATION.md`, and existing code/tests.
+1. **Read:** Read relevant `PRD.md`, `DECISIONS.md`, `SYSTEM_ARCHITECTURE.md`, `TECHNICAL_SPECIFICATION.md`, `IMPLEMENTATION_PLAN.md`, `TESTING_AND_VALIDATION.md`, and existing code/tests.
 2. **Understand:** Record task objective, existing vs. required behavior, dependencies, expected files, risks, and acceptance criteria.
 3. **Plan:** Before editing, produce a short plan listing files to create/modify, affected interfaces, dependencies, tests to add/update, conflicts, and safety implications.
 4. **Implement:** Implement ONLY assigned scope; preserve existing behavior; handle failures explicitly; avoid unnecessary complexity; add tests; update docs only when authorized.
@@ -335,7 +338,7 @@ Before any major environment transition (`Env A -> Env B -> Env C -> Env D`), `A
 - **Architecture:** Matches `SYSTEM_ARCHITECTURE.md`, no undocumented controller behavior, no OEM interlock changes, no unexpected network dependency.
 - **Testing:** All required tests executed, reproducible, evidence retained, failed tests resolved or explicitly accepted where permitted, zero fabricated metrics.
 - **Safety:** All `SAFETY-001`–`015` invariants verified for the target environment, running-state behavior validated, controller expiry independent, consumed auth preserved, no unsafe failure path.
-- **Documentation:** All 5 engineering docs synchronized, open decisions visible, phase status accurate, handover docs complete.
+- **Documentation:** All 6 engineering documents synchronized, open decisions visible, phase status accurate, handover docs complete.
 
 **Release Recommendation:** `GO` | `NO-GO` | `BLOCKED`. *(A `GO` recommendation is NOT a substitute for formal OEM, electrical engineering, or industrial safety approvals.)*
 
@@ -391,7 +394,7 @@ Choose one: DONE | BLOCKED | INCOMPLETE | VALIDATION FAILED
 > **DO NOT START IMPLEMENTATION AUTOMATICALLY.** Creating `AGENTS.md` is **not** permission to start coding Phase 0 or Phase 1.
 
 Upon project kickoff, agents MUST execute only this initial readiness workflow and then **wait for explicit implementation authorization**:
-1. Inspect all five engineering documents (`PRD.md`, `SYSTEM_ARCHITECTURE.md`, `TECHNICAL_SPECIFICATION.md`, `IMPLEMENTATION_PLAN.md`, `TESTING_AND_VALIDATION.md`).
+1. Inspect all six engineering documents (`PRD.md`, `DECISIONS.md`, `SYSTEM_ARCHITECTURE.md`, `TECHNICAL_SPECIFICATION.md`, `IMPLEMENTATION_PLAN.md`, `TESTING_AND_VALIDATION.md`).
 2. Inspect repository state.
 3. Identify contradictions.
 4. Identify unresolved architecture decisions.
