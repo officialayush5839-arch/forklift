@@ -2,7 +2,7 @@
 
 **Document ID:** `FG-PLAN-001`  
 **Project:** ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System  
-**Document Version:** `1.0.3`  
+**Document Version:** `1.0.4`
 **Creation Date:** `2026-12-26`  
 **Status:** Draft — Engineering Review Required  
 **Implementation Authorization:** **NOT GRANTED** (Documentation-only phase)  
@@ -15,10 +15,10 @@
 |---|---|
 | **Document ID** | `FG-PLAN-001` |
 | **Project Name** | ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System |
-| **Document Version** | `1.0.3` |
+| **Document Version** | `1.0.4` |
 | **Creation Date** | `2026-12-26` |
 | **Status** | Draft — Engineering Review Required |
-| **Source Documents** | [docs/PRD.md](PRD.md) (v1.2.1); [docs/SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.3-provisional); [docs/TECHNICAL_SPECIFICATION.md](TECHNICAL_SPECIFICATION.md) (v1.0.3); [docs/DECISIONS.md](DECISIONS.md) (v1.0.3) |
+| **Source Documents** | [docs/PRD.md](PRD.md) (v1.2.1); [docs/SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.4-provisional); [docs/TECHNICAL_SPECIFICATION.md](TECHNICAL_SPECIFICATION.md) (v1.0.4); [docs/DECISIONS.md](DECISIONS.md) (v1.0.6) |
 | **Reviewers** | Principal Engineering Program Manager, Principal Software Architect, AI/ML Lead, Embedded/RPi Lead, Industrial Automation Lead, Cybersecurity Lead, QA Architect, Independent Adversarial Reviewer |
 | **Approval Status** | **Unapproved — Pending Engineering Review & Explicit Implementation Authorization** |
 
@@ -30,10 +30,13 @@
 | `1.0.1` | `2026-12-26` | Principal Engineering Program Manager | Replaced `file:///` links with relative links; replaced legacy `DEC-*` references with canonical `FG-DEC-*` IDs; added SQLite `PRAGMA synchronous=FULL;` in `PH-06`; synchronized `SAFETY-001`–`SAFETY-015` references and `FR-024`–`FR-029` traceability. |
 | `1.0.2` | `2026-12-26` | Principal Engineering Program Manager | Post-audit corrections (`HIGH-001`, `HIGH-003`, `LOW-001`): required documented Gate A approval checklist (`docs/DECISIONS.md`) in `PH-01` entry criteria, added reconciled hardware/power/OEM blocker table (`FG-DEC-022/023/024/028/029/035`), and standardized test IDs to `TEST-*`. |
 | `1.0.3` | `2026-12-26` | Principal Engineering Program Manager | Synchronized Document Control and `PH-00` source references to `PRD` v1.2.1, `ARCH` v1.1.3-provisional, `TECH` v1.0.3, `T&V` v1.0.3, `DECISIONS` v1.0.3, and `AGENTS` v1.0.2; updated `PH-00` alignment task status. |
+| `1.0.4` | `2026-12-26` | Principal Integrator (`Agent 0`) | Corrected stale PH-00 safety invariant counts to 15 and synchronized current governing-document versions. |
 
 ---
 
 ## SECTION 2 — Purpose and Scope
+
+**Human Approval Rule:** Agent 0/Agent 8 and other agent labels identify coordination and review roles. AI agents may review and recommend; only named, authorized human reviewers may approve a gate or decision, with evidence recorded in the Gate A checklist or applicable gate record.
 
 This Implementation Plan defines the exact execution sequence, module ownership, dependencies, multi-agent coordination rules, testing gates, and completion criteria required to build, benchmark, and validate ForkliftGuard.
 
@@ -110,20 +113,20 @@ Minor alignment gaps exist between `PRD.md` v1.1.0 and `SYSTEM_ARCHITECTURE.md` 
 2. **Phase Name:** Requirements Freeze and Engineering Readiness
 3. **Objective:** Ensure all requirements, architectural invariants, and technical contracts are aligned and unresolved decisions/conflicts are tracked before coding.
 4. **Why Necessary:** Prevents building against contradictory or unverified assumptions.
-5. **Prerequisites:** [docs/PRD.md](PRD.md) (v1.2.1), [docs/SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.3-provisional), [docs/TECHNICAL_SPECIFICATION.md](TECHNICAL_SPECIFICATION.md) (v1.0.3), [docs/DECISIONS.md](DECISIONS.md) (v1.0.3), [docs/TESTING_AND_VALIDATION.md](TESTING_AND_VALIDATION.md) (v1.0.3), and [AGENTS.md](../AGENTS.md) (v1.0.2).
+5. **Prerequisites:** [docs/PRD.md](PRD.md) (v1.2.1), [docs/SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.4-provisional), [docs/TECHNICAL_SPECIFICATION.md](TECHNICAL_SPECIFICATION.md) (v1.0.4), [docs/DECISIONS.md](DECISIONS.md) (v1.0.6), [docs/TESTING_AND_VALIDATION.md](TESTING_AND_VALIDATION.md) (v1.0.5), and [AGENTS.md](../AGENTS.md) (v1.0.5).
 6. **Detailed Tasks:**
    - [ ] Inspect PRD, System Architecture, Technical Specification, Decision Register, and Testing Strategy completely.
    - [ ] Verify requirement-to-module mapping (`OBJ-*`, `FR-*`, `NFR-*` -> `MOD-*`).
    - [ ] Review unresolved technical decisions (`FG-DEC-012`–`FG-DEC-036` in `docs/DECISIONS.md`: max operator capacity, camera model/mount, detector/recognizer/liveness models, $\tau_{sim}$, $\Delta_{margin}$, tracking tolerance, quality thresholds, auth timeout, auth TTL, controller model/protocol, `forklift_running` semantics, power-mgmt hardware, auto-restart behavior, admin auth, biometric retention, electric forklift interface, and repository license).
    - [ ] Confirm PRD-vs-Architecture alignment (`FR-024`–`FR-029`, `OQ-19`, `NFR-002` cross-reference, and Section 10.1 ER schema parity).
-   - [ ] Confirm module boundaries, 4 development environments, prototype-vs-production boundaries, dev/test standards, biometric privacy rules, 20 safety invariants, acceptance-test ownership, and blocker register.
+   - [ ] Confirm module boundaries, 4 development environments, prototype-vs-production boundaries, dev/test standards, biometric privacy rules, 15 safety invariants, acceptance-test ownership, and blocker register.
 7. **Module Ownership:** All modules (`MOD-*` mapped).
 8. **Agent Ownership:** Primary: `Agent 0`; Supporting: `Agents 1–7`; Reviewer: `Independent Adversarial Reviewer`.
 9. **Dependencies:** None (Entry Phase).
 10. **Expected Deliverables:** Requirements baseline, Technical decision register, Module dependency map, Phase-entry checklist, Safety invariant checklist, Contradiction/gap log.
 11. **Unit Tests:** N/A (Documentation/verification phase).
 12. **Integration Tests:** N/A.
-13. **Security & Safety Checks:** Verify all 20 safety invariants and biometric privacy rules are explicitly baselined.
+13. **Security & Safety Checks:** Verify all 15 safety invariants and biometric privacy rules are explicitly baselined.
 14. **Acceptance Criteria:** Source documents inspected; conflicts & `FG-DEC-012`–`FG-DEC-035` recorded; no safety-critical assumption silently resolved.
 15. **Exit Gate:** **Gate A — Documentation and Requirements Readiness**.
 16. **Failure Conditions:** Unresolved contradiction blocking prototype start; missing safety invariant.
@@ -566,7 +569,7 @@ Minor alignment gaps exist between `PRD.md` v1.1.0 and `SYSTEM_ARCHITECTURE.md` 
 10. **Expected Deliverables:** Validated application, Approved deployment config, Vehicle test reports, Model/Security/Safety reviews, OEM approval record, Maintenance & recovery runbooks, Final release record.
 11. **Unit Tests:** Full regression archive.
 12. **Integration Tests:** Controlled vehicle validation suite (Tier 3).
-13. **Security & Safety Checks:** Verify all 20 safety invariants on the physical vehicle under controlled test conditions.
+13. **Security & Safety Checks:** Verify all 15 safety invariants on the physical vehicle under controlled test conditions.
 14. **Acceptance Criteria:** All controlled validation tests pass with zero unresolved critical defects and all formal sign-offs recorded.
 15. **Exit Gate:** **Gate I — Final Release Approval**.
 16. **Failure Conditions:** Any safety invariant violation, OEM interlock failure, or unresolved critical defect.

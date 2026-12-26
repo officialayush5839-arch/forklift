@@ -5,12 +5,12 @@
 | **Document ID** | `FG-DECISIONS` |
 | **Project** | ForkliftGuard |
 | **Document Type** | Architecture Decision Records and Engineering Decision Register |
-| **Version** | `1.0.3` |
+| **Version** | `1.0.6` |
 | **Status** | Draft — Pending Engineering Review |
 | **Created Date** | `2026-12-25` |
 | **Last Updated** | `2026-12-26` |
 | **Document Owner** | Principal Systems Architect |
-| **Approval Authority** | Project Engineering Authority (`Agent 0` / Engineering Lead) and relevant Safety, Electrical, Privacy, and OEM Approval Authorities |
+| **Approval Authority** | Named human Project Owner / Engineering Lead and applicable qualified Safety, Electrical, Privacy, Legal, and OEM authorities; AI agents may review and recommend only. |
 
 This register records: (1) established baseline architectural/engineering decisions from project documentation, (2) accepted/proposed engineering trade-offs, (3) proposed decisions awaiting approval, (4) open engineering questions, (5) safety-critical decisions requiring specialist approval, and (6) decisions that must be revisited when assumptions change. **A decision is NOT approved merely because it appears in this document; formal approval requires explicit status (`APPROVED`) and documented approval evidence.**
 
@@ -21,12 +21,15 @@ This register records: (1) established baseline architectural/engineering decisi
 | Version | Date | Author | Status | Summary |
 |---|---|---|---|---|
 | `1.0.0` | `2026-12-25` | Principal Systems Architect | Draft — Pending Engineering Review | Initial consolidated ADR and Engineering Decision Register (`FG-DEC-001`–`FG-DEC-035`, `FG-SAFE-001`–`FG-SAFE-010`). |
-| `1.0.1` | `2026-12-26` | Principal Systems Architect | Draft — Pending Engineering Review | Replaced `file:///` links with relative links; aligned `SAFETY-001`–`SAFETY-015` and `TEST-SAFE-*` references with `AGENTS.md` and `TESTING_AND_VALIDATION.md`; updated Section 12 consistency status for `PRD.md` v1.2.0 and `README.md`. |
+| `1.0.1` | `2026-12-26` | Principal Systems Architect | Draft — Pending Engineering Review | Replaced `local file URL` links with relative links; aligned `SAFETY-001`–`SAFETY-015` and `TEST-SAFE-*` references with `AGENTS.md` and `TESTING_AND_VALIDATION.md`; updated Section 12 consistency status for `PRD.md` v1.2.0 and `README.md`. |
 | `1.0.2` | `2026-12-26` | Principal Systems Architect | Draft — Pending Engineering Review | Post-audit corrections (`HIGH-001`, `HIGH-003`, `LOW-001`, `LOW-002`): added Gate A approval checklist, reconciled `FG-DEC-024` (`OPEN`, `PH-15`) vs. `BLOCKED` hardware/OEM decisions (`FG-DEC-022/023/028/029/035`), added `FG-DEC-036` (Licensing, `OPEN`), and standardized test IDs to `TEST-*`. |
 | `1.0.3` | `2026-12-26` | Principal Systems Architect | Draft — Pending Engineering Review | Upgraded Section 13 Gate A checklist with per-document review rows and explicit required approval evidence; synchronized Document Control references; removed stale `README.md` missing note in Section 12. |
+| `1.0.4` | `2026-12-26` | Principal Integrator (`Agent 0`) | Draft — Pending Engineering Review | Added a named human approver field (`TBD` for every row) and clarified that AI agents may review but only named people may approve. |
+| `1.0.5` | `2026-12-26` | Principal Integrator (`Agent 0`) | Draft — Pending Engineering Review | Recorded Ayush and Vipul as the named human approvers for the Gate A checklist; approval statuses and evidence remain pending. |
+| `1.0.6` | `2026-12-26` | Principal Integrator (`Agent 0`) | Draft — Pending Engineering Review | Clarified that AI agents may review but only qualified, named human authorities may approve; synchronized current document versions. |
 
 - **Scope & Intended Audience:** All ForkliftGuard software, AI/ML, embedded, hardware, QA, cybersecurity, and safety/OEM reviewers.
-- **Related Documentation:** [PRD.md](PRD.md) (v1.2.1), [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.3-provisional), [TECHNICAL_SPECIFICATION.md](TECHNICAL_SPECIFICATION.md) (v1.0.3), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) (v1.0.3), [TESTING_AND_VALIDATION.md](TESTING_AND_VALIDATION.md) (v1.0.3), [AGENTS.md](../AGENTS.md) (v1.0.2), and [README.md](../README.md).
+- **Related Documentation:** [PRD.md](PRD.md) (v1.2.1), [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.4-provisional), [TECHNICAL_SPECIFICATION.md](TECHNICAL_SPECIFICATION.md) (v1.0.4), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) (v1.0.4), [TESTING_AND_VALIDATION.md](TESTING_AND_VALIDATION.md) (v1.0.5), [AGENTS.md](../AGENTS.md) (v1.0.5), and [README.md](../README.md).
 - **Update & Review Policy:** Updated under `AGENTS.md` Section 12 change control; safety-critical decisions require independent specialist review.
 
 ---
@@ -37,7 +40,7 @@ Formal engineering decision tracking prevents silent assumptions, cross-module c
 
 - **Who Can Propose:** Any engineering agent or specialist (`Agent 0`–`Agent 8`).
 - **Who Reviews:** Domain specialists plus `Agent 7` (Independent Adversarial Verification Engineer) for safety/security-critical items.
-- **Who Approves:** `Agent 0` for non-safety software coordination; `Agent 8` + qualified Electrical/Safety/OEM/Privacy authorities for safety, hardware, privacy, and release decisions.
+- **Approval Authority:** AI agents may review and recommend, but only named, appropriately authorized human reviewers may approve documents and decisions. Required specialist, institutional, OEM, electrical, safety, privacy, or legal authorities remain mandatory where identified. The names Ayush and Vipul are recorded in the Gate A checklist, but their qualification and authority for each listed specialist role have not been evidenced; affected rows remain pending.
 - **Rejected / Superseded / Reopened Decisions:** Rejected decisions remain logged for audit; superseded decisions are marked `SUPERSEDED` and linked to their replacement; reopened decisions create a new revision or superseding record.
 
 ### Decision Statuses
@@ -60,7 +63,7 @@ Formal engineering decision tracking prevents silent assumptions, cross-module c
 
 ## Section 3 — Decision Record Format
 
-Every decision record in Sections 4 and 5 follows this standard schema:
+Full decision records in Sections 4 and 5 use this standard schema. Compact tables are summaries and do not replace required approval evidence or full review records:
 - **Decision ID** | **Title** | **Category** | **Priority** | **Status** | **Date proposed** | **Date approved** | **Decision owner** | **Reviewers** | **Approval authority** | **Context** | **Problem statement** | **Options considered** | **Decision** | **Rationale** | **Consequences** | **Safety implications** | **Security and privacy implications** | **Affected components** | **Related requirements** | **Related documents** | **Validation method** | **Dependencies** | **Revisit conditions** | **Approval evidence**
 
 *(For all records not yet formally signed off, Approval evidence states: `No final decision has been approved.`)*
@@ -412,33 +415,31 @@ No approved decision may be silently overwritten. To change an approved decision
 
 ### Gate A (`PH-00`) Formal Approval Checklist (`HIGH-001`)
 
-*(Mandatory prior to `PH-01` start. Every governing document and baseline decision requiring Gate A review is listed individually below with its approving authority and the exact evidence that constitutes approval. No entry may be marked `APPROVED` without actual reviewer sign-off and recorded reference.)*
+*(Mandatory prior to `PH-01` start. Every governing document and baseline decision requiring Gate A review is listed individually below with its approving authority and the exact evidence that constitutes approval. AI agents may review, but only named, appropriately authorized human approvers may approve. The names Ayush and Vipul are recorded as requested; this does not establish their qualification for every specialist authority shown. `TBD` means no human name is recorded. No entry may be marked `APPROVED` without actual human sign-off and recorded reference.)*
 
-| Decision / Document ID | Approval Status | Approving Authority / Role | Required Evidence Constituting Approval | Recorded Review Reference & Date | Conditions or Limitations |
+| Decision / Document ID | Approval Status | Approving Authority / Role | Named human approver | Required Evidence Constituting Approval | Recorded Review Reference & Date | Conditions or Limitations |
 |---|---|---|---|---|---|
-| `AGENTS.md` (`v1.0.2`) | `PENDING` (`Draft`) | `Agent 0` + `Agent 8` | Signed governance review confirming `SAFETY-001`–`015`, 9-agent ownership boundaries, and `PH-00`–`18` rules | `None — Awaiting Gate A Review` (`TBD`) | Governs all agent execution |
-| `docs/PRD.md` (`v1.2.1`) | `PENDING` (`Draft`) | Product Owner + `Agent 0` + `Agent 8` | Signed requirements freeze confirming `OBJ-01`–`06`, `FR-001`–`029`, `NFR-001`–`016`, and `OQ-01`–`19` traceability | `None — Awaiting Gate A Review` (`TBD`) | `TBD` metrics resolved in `PH-04`–`PH-14` |
-| `docs/SYSTEM_ARCHITECTURE.md` (`v1.1.3-provisional`) | `PENDING` (`Provisional`) | Principal Architect (`Agent 0`) + Safety Lead + `Agent 8` | Signed architecture review confirming 10-layer boundaries, 11-state FSM, `forklift_running` 5-state model, HAL, and Sec 10.1 ER alignment | `None — Awaiting Gate A Review` (`TBD`) | `Env C`/`D` hardware remains provisional pending Gates G & H |
-| `docs/TECHNICAL_SPECIFICATION.md` (`v1.0.3`) | `PENDING` (`Draft`) | Software/AI/Embedded Leads + `Agent 8` | Signed contract review confirming `MOD-*` schemas, APIs, SQLite `PRAGMA synchronous=FULL;`, and `IF-01`–`14` | `None — Awaiting Gate A Review` (`TBD`) | Model versions/thresholds marked `TBD` pending calibration |
-| `docs/IMPLEMENTATION_PLAN.md` (`v1.0.3`) | `PENDING` (`Draft`) | `Agent 0` + `Agent 8` | Signed execution-plan review confirming `PH-00`–`18` sequence, Gate A–I exit criteria, and isolated `Env A` prerequisites | `None — Awaiting Gate A Review` (`TBD`) | `PH-15`–`18` remain gated on `FG-DEC-022/023/024/028/029/035` |
-| `docs/TESTING_AND_VALIDATION.md` (`v1.0.3`) | `PENDING` (`Draft`) | QA Lead (`Agent 6`) + `Agent 7` + `Agent 8` | Signed validation-strategy review confirming `TEST-SAFE-001`–`015`, canonical `TEST-*` mapping, and 6-tier execution vs. spec rules | `None — Awaiting Gate A Review` (`TBD`) | Executable `pytest` suite begins in `PH-01`–`PH-13` |
-| `docs/DECISIONS.md` (`v1.0.3`) | `PENDING` (`Draft`) | Principal Architect (`Agent 0`) + `Agent 8` | Signed register audit confirming accurate `FG-DEC-001`–`036` and `FG-SAFE-001`–`010` statuses with zero unverified approvals | `None — Awaiting Gate A Review` (`TBD`) | Individual open/blocked decisions stay gated |
-| `FG-DEC-001` (4-Env Staged Deployment) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 8` | Written Gate A concurrence on `Env A -> B -> C -> D` progression | `None — Awaiting Gate A Review` (`TBD`) | Env C/D remain gated on Gates G & H |
-| `FG-DEC-002` (Offline-First Operation) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 8` | Written Gate A concurrence on zero external network dependency in core auth | `None — Awaiting Gate A Review` (`TBD`) | Air-gapped verification required in `PH-13`/`PH-15` |
-| `FG-DEC-003` (Unbounded Operators & Permanent IDs) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 5` + `Agent 8` | Review sign-off on unbounded capacity & non-reusable `operator_id` policy | `None — Awaiting Gate A Review` (`TBD`) | Max scale `FG-DEC-032` remains `OPEN` |
-| `FG-DEC-004` (Same-Track Recognition & Liveness) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 7` + `Agent 8` | Review sign-off on `MOD-TRK` binding & invalidation on track swap/loss | `None — Awaiting Gate A Review` (`TBD`) | Tracking tolerance `FG-DEC-015` remains `OPEN` |
-| `FG-DEC-005` (YuNet + SFace Candidate Baselines) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 3` + `Agent 8` | Review sign-off authorizing YuNet/SFace as initial `Env A` candidates only | `None — Awaiting Gate A Review` (`TBD`) | Candidates only; not production-approved |
-| `FG-DEC-006` (Start-Only Controller & Expiry) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 7` + Safety | Safety architecture concurrence on start-only gate & independent controller TTL | `None — Awaiting Gate A Review` (`TBD`) | Hardware/timer `FG-DEC-022` `BLOCKED` until `PH-16` |
-| `FG-DEC-007` (`forklift_running` 5-State Model) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 7` + Safety | Safety architecture concurrence on 5-state running logic & `RUNNING_STATE_UNKNOWN` fail-closed rule | `None — Awaiting Gate A Review` (`TBD`) | Electrical tap `FG-DEC-023` `BLOCKED` until `PH-16` |
-| `FG-DEC-008` (Preserve OEM Interlocks & Parallel Override) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 7` + Safety | Safety architecture concurrence on intact OEM circuit & parallel-only key override | `None — Awaiting Gate A Review` (`TBD`) | Override schematic `FG-DEC-028` `BLOCKED` until `PH-16`/`17` |
-| `FG-DEC-009` (Deterministic Auth & `vehicle_prod` API Disable) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 7` + `Agent 8` | Security/architecture concurrence on deterministic `MOD-AUTH` & `vehicle_prod` route disablement | `None — Awaiting Gate A Review` (`TBD`) | Verified via `TEST-SEC-012` in `PH-11`/`12` |
-| `FG-DEC-010` (Local SQLite WAL + `synchronous=FULL`) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 5` + `Agent 8` | Database architecture concurrence on SQLite WAL + `PRAGMA synchronous=FULL;` contract | `None — Awaiting Gate A Review` (`TBD`) | Encryption `FG-DEC-026` remains `OPEN` |
-| `FG-DEC-011` (Safe Shutdown & Hardware Auto-Restart) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 4` + `Agent 8` | Embedded architecture concurrence on safe shutdown & zero-stale-auth hardware restart | `None — Awaiting Gate A Review` (`TBD`) | Power-mgmt HW `FG-DEC-024` `OPEN` for `PH-15` |
-| `FG-DEC-027` (Initial Privacy/Retention Direction) | `PENDING` (`OPEN`) | Project Owner / Legal + `Agent 5` | Documented initial consent/purge scope for `Env A` prototype (`consent_recorded == 1`, template purge on delete) | `None — Awaiting Gate A Review` (`TBD`) | Full legal review required before `PH-17` |
-| `FG-DEC-036` (Repository Software License) | `PENDING` (`OPEN`) | Project Owner / Legal Authority | Formal written license selection (or explicit proprietary/internal restriction notice) | `None — No LICENSE file yet` (`TBD`) | Distribution/reuse unresolved until decided |
-
+| `AGENTS.md` (`v1.0.5`) | `PENDING` (`Draft`) | `Agent 0` + `Agent 8` | Ayush; Vipul | Signed governance review confirming `SAFETY-001`–`015`, 9-agent ownership boundaries, and `PH-00`–`18` rules | `None — Awaiting Gate A Review` (`TBD`) | Governs all agent execution |
+| `docs/PRD.md` (`v1.2.1`) | `PENDING` (`Draft`) | Product Owner + `Agent 0` + `Agent 8` | Ayush; Vipul | Signed requirements freeze confirming `OBJ-01`–`06`, `FR-001`–`029`, `NFR-001`–`016`, and `OQ-01`–`19` traceability | `None — Awaiting Gate A Review` (`TBD`) | `TBD` metrics resolved in `PH-04`–`PH-14` |
+| `docs/SYSTEM_ARCHITECTURE.md` (`v1.1.4-provisional`) | `PENDING` (`Provisional`) | Principal Architect (`Agent 0`) + Safety Lead + `Agent 8` | Ayush; Vipul | Signed architecture review confirming 10-layer boundaries, 11-state FSM, `forklift_running` 5-state model, HAL, and Sec 10.1 ER alignment | `None — Awaiting Gate A Review` (`TBD`) | `Env C`/`D` hardware remains provisional pending Gates G & H |
+| `docs/TECHNICAL_SPECIFICATION.md` (`v1.0.4`) | `PENDING` (`Draft`) | Software/AI/Embedded Leads + `Agent 8` | Ayush; Vipul | Signed contract review confirming `MOD-*` schemas, APIs, SQLite `PRAGMA synchronous=FULL;`, and `IF-01`–`14` | `None — Awaiting Gate A Review` (`TBD`) | Model versions/thresholds marked `TBD` pending calibration |
+| `docs/IMPLEMENTATION_PLAN.md` (`v1.0.4`) | `PENDING` (`Draft`) | `Agent 0` + `Agent 8` | Ayush; Vipul | Signed execution-plan review confirming `PH-00`–`18` sequence, Gate A–I exit criteria, and isolated `Env A` prerequisites | `None — Awaiting Gate A Review` (`TBD`) | `PH-15`–`18` remain gated on `FG-DEC-022/023/024/028/029/035` |
+| `docs/TESTING_AND_VALIDATION.md` (`v1.0.5`) | `PENDING` (`Draft`) | QA Lead (`Agent 6`) + `Agent 7` + `Agent 8` | Ayush; Vipul | Signed validation-strategy review confirming `TEST-SAFE-001`–`015`, canonical `TEST-*` mapping, and 6-tier execution vs. spec rules | `None — Awaiting Gate A Review` (`TBD`) | Executable `pytest` suite begins in `PH-01`–`PH-13` |
+| `docs/DECISIONS.md` (`v1.0.6`) | `PENDING` (`Draft`) | Principal Architect (`Agent 0`) + `Agent 8` | Ayush; Vipul | Signed register audit confirming accurate `FG-DEC-001`–`036` and `FG-SAFE-001`–`010` statuses with zero unverified approvals | `None — Awaiting Gate A Review` (`TBD`) | Individual open/blocked decisions stay gated |
+| `FG-DEC-001` (4-Env Staged Deployment) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 8` | Ayush; Vipul | Written Gate A concurrence on `Env A -> B -> C -> D` progression | `None — Awaiting Gate A Review` (`TBD`) | Env C/D remain gated on Gates G & H |
+| `FG-DEC-002` (Offline-First Operation) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 8` | Ayush; Vipul | Written Gate A concurrence on zero external network dependency in core auth | `None — Awaiting Gate A Review` (`TBD`) | Air-gapped verification required in `PH-13`/`PH-15` |
+| `FG-DEC-003` (Unbounded Operators & Permanent IDs) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 5` + `Agent 8` | Ayush; Vipul | Review sign-off on unbounded capacity & non-reusable `operator_id` policy | `None — Awaiting Gate A Review` (`TBD`) | Max scale `FG-DEC-032` remains `OPEN` |
+| `FG-DEC-004` (Same-Track Recognition & Liveness) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 7` + `Agent 8` | Ayush; Vipul | Review sign-off on `MOD-TRK` binding & invalidation on track swap/loss | `None — Awaiting Gate A Review` (`TBD`) | Tracking tolerance `FG-DEC-015` remains `OPEN` |
+| `FG-DEC-005` (YuNet + SFace Candidate Baselines) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 3` + `Agent 8` | Ayush; Vipul | Review sign-off authorizing YuNet/SFace as initial `Env A` candidates only | `None — Awaiting Gate A Review` (`TBD`) | Candidates only; not production-approved |
+| `FG-DEC-006` (Start-Only Controller & Expiry) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 7` + Safety | Ayush; Vipul | Safety architecture concurrence on start-only gate & independent controller TTL | `None — Awaiting Gate A Review` (`TBD`) | Hardware/timer `FG-DEC-022` `BLOCKED` until `PH-16` |
+| `FG-DEC-007` (`forklift_running` 5-State Model) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 7` + Safety | Ayush; Vipul | Safety architecture concurrence on 5-state running logic & `RUNNING_STATE_UNKNOWN` fail-closed rule | `None — Awaiting Gate A Review` (`TBD`) | Electrical tap `FG-DEC-023` `BLOCKED` until `PH-16` |
+| `FG-DEC-008` (Preserve OEM Interlocks & Parallel Override) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 7` + Safety | Ayush; Vipul | Safety architecture concurrence on intact OEM circuit & parallel-only key override | `None — Awaiting Gate A Review` (`TBD`) | Override schematic `FG-DEC-028` `BLOCKED` until `PH-16`/`17` |
+| `FG-DEC-009` (Deterministic Auth & `vehicle_prod` API Disable) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 7` + `Agent 8` | Ayush; Vipul | Security/architecture concurrence on deterministic `MOD-AUTH` & `vehicle_prod` route disablement | `None — Awaiting Gate A Review` (`TBD`) | Verified via `TEST-SEC-012` in `PH-11`/`12` |
+| `FG-DEC-010` (Local SQLite WAL + `synchronous=FULL`) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 5` + `Agent 8` | Ayush; Vipul | Database architecture concurrence on SQLite WAL + `PRAGMA synchronous=FULL;` contract | `None — Awaiting Gate A Review` (`TBD`) | Encryption `FG-DEC-026` remains `OPEN` |
+| `FG-DEC-011` (Safe Shutdown & Hardware Auto-Restart) | `PENDING` (`UNDER REVIEW`) | `Agent 0` + `Agent 4` + `Agent 8` | Ayush; Vipul | Embedded architecture concurrence on safe shutdown & zero-stale-auth hardware restart | `None — Awaiting Gate A Review` (`TBD`) | Power-mgmt HW `FG-DEC-024` `OPEN` for `PH-15` |
+| `FG-DEC-027` (Initial Privacy/Retention Direction) | `PENDING` (`OPEN`) | Project Owner / Legal + `Agent 5` | Ayush; Vipul | Documented initial consent/purge scope for `Env A` prototype (`consent_recorded == 1`, template purge on delete) | `None — Awaiting Gate A Review` (`TBD`) | Full legal review required before `PH-17` |
+| `FG-DEC-036` (Repository Software License) | `PENDING` (`OPEN`) | Project Owner / Legal Authority | Ayush; Vipul | Formal written license selection (or explicit proprietary/internal restriction notice) | `None — No LICENSE file yet` (`TBD`) | Distribution/reuse unresolved until decided |
 ---
-
 ## Section 14 — Current Engineering Decision Summary
 
 *(Counts calculated directly from Sections 4, 5, 6, and 7 of this document.)*
@@ -456,7 +457,7 @@ No approved decision may be silently overwritten. To change an approved decision
 
 ### Hardware, Power & OEM Blocker Dependency Table (`HIGH-003` & `FG-DEC-024` Reconciliation)
 
-*(Reconciles `FINAL_DOCUMENTATION_AUDIT.md` `HIGH-003`: `FG-DEC-022`, `023`, `028`, `029`, `035` are `BLOCKED` on hardware/OEM schematics and formal approvals for `Env C`/`Env D`, whereas `FG-DEC-024` is `OPEN`—an embedded power-management design decision blocking `Env B` Raspberry Pi deployment `PH-15` / `Gate F` and power-management validation, not an OEM vehicle-wiring blocker.)*
+*(Reconciles `docs/audits/FINAL_DOCUMENTATION_AUDIT.md` `HIGH-003`: `FG-DEC-022`, `023`, `028`, `029`, `035` are `BLOCKED` on hardware/OEM schematics and formal approvals for `Env C`/`Env D`, whereas `FG-DEC-024` is `OPEN`—an embedded power-management design decision blocking `Env B` Raspberry Pi deployment `PH-15` / `Gate F` and power-management validation, not an OEM vehicle-wiring blocker.)*
 
 | Decision ID | Subject | Current Status | Blocking Phase | Required Evidence | Responsible Authority |
 |---|---|---|---|---|---|

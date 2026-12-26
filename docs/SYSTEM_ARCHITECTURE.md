@@ -2,7 +2,7 @@
 
 **Document ID:** `FG-ARCH-001`  
 **Project Name:** ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System  
-**Version:** 1.1.3-provisional  
+**Version:** 1.1.4-provisional
 **Status:** Provisional — Pending Engineering, Safety, and OEM Review  
 
 ---
@@ -14,12 +14,12 @@
 | **Document ID** | `FG-ARCH-001` |
 | **Document Title** | ForkliftGuard System Architecture Document |
 | **Project Name** | ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System |
-| **Version** | `1.1.3-provisional` |
+| **Version** | `1.1.4-provisional` |
 | **Creation Date** | `2026-12-24` |
 | **Document Status** | Provisional (Draft for Architecture & Safety Review) |
 | **Authoring Roles** | Principal Software Architect; Senior AI/ML & CV Architect; Embedded Systems Architect; Raspberry Pi & Edge Computing Engineer; Industrial Automation & Control Systems Engineer; Cybersecurity Architect; Database Architect; Senior Technical Documentation Engineer; Independent Architecture Reviewer |
 | **Reviewers** | TBD (Embedded Lead, Industrial Safety Engineer, Forklift OEM Representative, Cybersecurity Lead) |
-| **Source Document** | [docs/PRD.md](PRD.md) (v1.2.1); [docs/DECISIONS.md](DECISIONS.md) (v1.0.3) |
+| **Source Document** | [docs/PRD.md](PRD.md) (v1.2.1); [docs/DECISIONS.md](DECISIONS.md) (v1.0.6) |
 | **Approval Status** | **Unapproved — Provisional until reviewed and signed off by Engineering, Safety, and OEM authorities** |
 
 ### Version History
@@ -31,6 +31,7 @@
 | `1.1.1-provisional` | `2026-12-26` | Principal Systems Architect | Standardized SQLite `PRAGMA synchronous=FULL;` durability; mapped Section 27 ADRs to canonical `FG-DEC-*` IDs; replaced `file:///` link with relative link; added `FR-024`–`FR-029` traceability. |
 | `1.1.2-provisional` | `2026-12-26` | Principal Systems Architect | Post-audit corrections (`MED-001`, `LOW-001`): added `consent_recorded`, `track_id`, and `SCHEMA_MIGRATIONS` to Section 10.1 ER diagram to match `TECHNICAL_SPECIFICATION.md` Section 9; standardized test IDs to `TEST-*`. |
 | `1.1.3-provisional` | `2026-12-26` | Principal Systems Architect | Synchronized Document Control source references to `PRD.md` v1.2.1 and `DECISIONS.md` v1.0.3. |
+| `1.1.4-provisional` | `2026-12-26` | Principal Integrator (`Agent 0`) | Corrected the Section 31 safety-rule count to the authoritative 15 and synchronized the decision-register reference to v1.0.6. |
 
 ---
 
@@ -1260,7 +1261,7 @@ FAR, FRR, GAR ($1 - \text{FRR}$), and Liveness APCER/BPCER MUST be measured and 
 - [x] **API contracts:** Local FastAPI endpoints documented as proposed interfaces with RBAC; `POST /api/authentication/start` disabled in vehicle/production builds.
 - [x] **Offline behavior:** Zero cloud dependencies across inference, storage, and dashboard.
 - [x] **Security & Privacy:** 11-threat model, Argon2/bcrypt, SHA-256 model checks, data minimization.
-- [x] **Safety:** 11 safety invariants, start-permission-only controller with independent expiry, isolated `forklift_running` input, fail-closed new starts, non-interruption of running forklift, parallel-only supervisor override with all OEM safety interlocks intact.
+- [x] **Safety:** 15 safety invariants, start-permission-only controller with independent expiry, isolated `forklift_running` input, fail-closed new starts, non-interruption of running forklift, parallel-only supervisor override with all OEM safety interlocks intact.
 - [x] **Hardware abstraction:** Simulator separated from bench and OEM-approved production controllers; electric vs. IC forklift difference flagged.
 - [x] **Raspberry Pi feasibility:** ARM64 runtime, thermal, storage, and backup-battery + power-mgmt auto-restart architecture addressed.
 - [x] **Testing & Traceability:** 13 testing layers and full PRD traceability matrix included.

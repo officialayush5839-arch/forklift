@@ -2,7 +2,7 @@
 
 **Document ID:** `FG-TECH-001`  
 **Project:** ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System  
-**Version:** `1.0.3`  
+**Version:** `1.0.4`
 **Status:** Draft — Engineering Review Required  
 
 ---
@@ -14,12 +14,12 @@
 | **Document ID** | `FG-TECH-001` |
 | **Document Name** | Technical Specification |
 | **Project** | ForkliftGuard |
-| **Version** | `1.0.3` |
+| **Version** | `1.0.4` |
 | **Date** | `2026-12-26` |
 | **Status** | Draft — Engineering Review Required |
 | **Source PRD** | [docs/PRD.md](PRD.md) (v1.2.1) |
-| **Source Architecture** | [docs/SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.3-provisional) |
-| **Source Decisions** | [docs/DECISIONS.md](DECISIONS.md) (v1.0.3) |
+| **Source Architecture** | [docs/SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.4-provisional) |
+| **Source Decisions** | [docs/DECISIONS.md](DECISIONS.md) (v1.0.6) |
 | **Document Owner** | Engineering Team |
 | **Reviewers** | Software, AI/ML, Embedded, Safety, and Security Engineers |
 | **Approval Status** | Unapproved — Pending Multidisciplinary Engineering, Safety, and OEM Review |
@@ -32,9 +32,10 @@
 | `1.0.1` | `2026-12-26` | Technical Documentation Lead | Standardized SQLite `PRAGMA synchronous=FULL;`; replaced legacy `DEC-*` references with canonical `FG-DEC-*` IDs; replaced `file:///` links with relative links; added `FR-024`–`FR-029` traceability. |
 | `1.0.2` | `2026-12-26` | Technical Documentation Lead | Post-audit correction (`LOW-001`): standardized all test IDs (`UT-*`, `IT-*`, `ST-*`, `FT-*`, `TC-*`) to canonical `TEST-*` identifiers. |
 | `1.0.3` | `2026-12-26` | Technical Documentation Lead | Synchronized Document Control source references to `PRD.md` v1.2.1, `SYSTEM_ARCHITECTURE.md` v1.1.3-provisional, and `DECISIONS.md` v1.0.3; updated conflict-handling note. |
+| `1.0.4` | `2026-12-26` | Principal Integrator (`Agent 0`) | Synchronized source references to `SYSTEM_ARCHITECTURE.md` v1.1.4-provisional and `DECISIONS.md` v1.0.6. |
 
 **Source Document Dependencies & Conflict Handling:**  
-`docs/SYSTEM_ARCHITECTURE.md` (v1.1.3-provisional) is the primary technical design reference, and `docs/PRD.md` (v1.2.1) is the product-requirement source of truth. Earlier v1.1.0 alignment gaps were reconciled in `PRD.md` v1.2.0 (`FR-024`–`FR-029`, `OQ-19`), `PRD.md` v1.2.1 (`NFR-002`), and `SYSTEM_ARCHITECTURE.md` v1.1.2-provisional (`MED-001`); unresolved items remain flagged in Section 28.
+`docs/SYSTEM_ARCHITECTURE.md` (v1.1.4-provisional) is the primary technical design reference, and `docs/PRD.md` (v1.2.1) is the product-requirement source of truth. Earlier v1.1.0 alignment gaps were reconciled in `PRD.md` v1.2.0 (`FR-024`–`FR-029`, `OQ-19`), `PRD.md` v1.2.1 (`NFR-002`), and `SYSTEM_ARCHITECTURE.md` v1.1.2-provisional (`MED-001`); unresolved items remain flagged in Section 28.
 
 ---
 

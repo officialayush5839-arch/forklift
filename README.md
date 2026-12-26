@@ -225,16 +225,24 @@ flowchart TB
 ### Existing Repository Files
 ```text
 forklift/
-├── .gitignore                       # Excludes venvs, SQLite DBs, biometrics, and secrets
-├── AGENTS.md                        # Multi-agent engineering, safety, and execution governance
+├── .gitignore                       # Excludes generated Graphify output, venvs, databases, biometrics, and secrets
+├── AGENTS.md                        # Agent governance and safety rules (v1.0.5)
 ├── README.md                        # Project overview and navigation entry point
 └── docs/
-    ├── PRD.md                       # Product Requirements Document (v1.2.0)
-    ├── SYSTEM_ARCHITECTURE.md       # System Architecture Document (v1.1.1-provisional)
-    ├── TECHNICAL_SPECIFICATION.md   # Implementation-level Technical Specification (v1.0.1)
-    ├── IMPLEMENTATION_PLAN.md       # 19-phase execution roadmap (v1.0.1)
-    ├── TESTING_AND_VALIDATION.md    # Testing and validation strategy (v1.0.1)
-    └── DECISIONS.md                 # Architecture Decision Records & Decision Register (v1.0.1)
+    ├── PRD.md                       # Product Requirements Document (v1.2.1)
+    ├── SYSTEM_ARCHITECTURE.md       # System Architecture Document (v1.1.4-provisional)
+    ├── TECHNICAL_SPECIFICATION.md   # Technical Specification (v1.0.4)
+    ├── IMPLEMENTATION_PLAN.md       # 19-phase execution roadmap (v1.0.4)
+    ├── TESTING_AND_VALIDATION.md    # Testing and validation strategy (v1.0.5)
+    ├── DECISIONS.md                 # Decision Register (v1.0.6)
+    ├── GATE_A_REVIEW_PACKAGE.md
+    ├── PH00_CHANGE_REGISTER.md
+    ├── PH00_EXECUTION_REPORT.md
+    ├── PH00_FINAL_VERIFICATION.md
+    └── audits/
+        ├── FINAL_DOCUMENTATION_AUDIT.md
+        ├── POST_AUDIT_CORRECTION_REPORT.md
+        └── POST_CORRECTION_VERIFICATION_AUDIT.md
 ```
 
 *(Planned directories such as `app/`, `models/`, `tests/`, `scripts/`, `data/`, and `deployment/` are defined in [SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) Section 19 and have **not yet been created**.)*
