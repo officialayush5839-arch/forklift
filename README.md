@@ -43,9 +43,11 @@ ForkliftGuard is designed for **100% offline edge operation** on Raspberry Pi 5 
 
 ## Section 2 — Project Status and Safety Notice
 
-### Current Repository Status: **Documentation Baseline**
-- **Documentation:** Complete engineering documentation suite (`PRD.md`, `SYSTEM_ARCHITECTURE.md`, `TECHNICAL_SPECIFICATION.md`, `IMPLEMENTATION_PLAN.md`, `TESTING_AND_VALIDATION.md`, `DECISIONS.md`, and `AGENTS.md`) is present in draft/provisional status awaiting formal review.
-- **Application Code & Hardware:** **Not yet implemented.** No Python source code, tests, model weights, or hardware configurations exist in the repository.
+### Current Repository Status: **Documentation Baseline (Pre-Implementation, `PH-00`)**
+- **Documentation:** Complete engineering documentation suite (`PRD.md`, `SYSTEM_ARCHITECTURE.md`, `TECHNICAL_SPECIFICATION.md`, `IMPLEMENTATION_PLAN.md`, `TESTING_AND_VALIDATION.md`, `DECISIONS.md`, and `AGENTS.md`) is present in draft/provisional status awaiting formal **Gate A** (`PH-00`) review and sign-off (`0 APPROVED` decisions).
+- **Python Implementation:** **Not started** (`0` `.py` files).
+- **Executable Software Tests:** **Not implemented** (`TEST-*` cases are planned specifications only; `pytest` execution has **not been performed**).
+- **Hardware & Vehicle Validation:** **Pending** (`Env B`/`Env C`/`Env D` hardware, power-management, and OEM decisions remain `OPEN`/`BLOCKED`).
 
 > [!CAUTION]
 > **INDUSTRIAL SAFETY NOTICE**
@@ -409,7 +411,7 @@ Contributors and AI coding agents must follow [AGENTS.md](AGENTS.md):
 
 ## Section 19 — License and Project Ownership
 
-No `LICENSE` file exists in this repository. The software license has **not yet been specified**, and no open-source license, ownership claim, or institutional/OEM approval should be assumed.
+No `LICENSE` file exists in this repository, and **no software license or reuse permission has yet been granted**. Licensing, copyright ownership, and distribution terms remain unresolved (`OPEN` decision `FG-DEC-036` in [docs/DECISIONS.md](docs/DECISIONS.md)), pending formal selection by the Project Owner / Legal & Institutional Authority. No open-source license, ownership claim, or institutional/OEM approval should be assumed.
 
 ---
 
