@@ -11,7 +11,7 @@
 | Field | Value |
 |---|---|
 | **Document ID** | FG-PRD-001 |
-| **Version** | 1.2.0 |
+| **Version** | 1.2.1 |
 | **Date** | 2026-12-26 |
 | **Status** | Draft (Pending Engineering & OEM Review) |
 | **Author(s)** | Senior Product Manager / AI-ML Architect / Embedded & Industrial Automation Engineering |
@@ -25,6 +25,7 @@
 | 1.0.0 | 2026-12-24 | Product & Systems Engineering | Initial complete engineering-grade PRD covering all 30 required sections, functional/non-functional requirements, safety interlocks, and 12-phase roadmap. |
 | 1.1.0 | 2026-12-24 | Product & Systems Engineering | Removed fixed 4-operator/slot limit in favor of unbounded enrollment with permanent non-reusable IDs; updated matching to check all enrolled operators before Active status; added physical supervisor emergency override key switch; added backup battery/charging/safe-shutdown power architecture and open questions; documented post-start driver change as "Proposed, to be confirmed"; refined FSM so verification timeouts use `DENIED` and `EXPIRED` is strictly for unused authorizations; updated `OBJ-01` to a measurable FAR limit (TBD). |
 | 1.2.0 | 2026-12-26 | Product & Systems Engineering | Aligned Development Roadmap (Section 25) to exact Phases 0–18 from `IMPLEMENTATION_PLAN.md`; added explicit requirements `FR-024`–`FR-029` and open question `OQ-19` (same-track recognition/liveness binding, isolated `forklift_running` input, independent controller expiry, parallel-only supervisor override, automatic RPi restart, `vehicle_prod` API restriction, and electric forklift compatibility); added canonical `SAFETY-*` and `FG-DEC-*` traceability. |
+| 1.2.1 | 2026-12-26 | Product & Systems Engineering | Post-audit corrections (`MED-002`, `LOW-001`): added explicit `NFR-002` latency cross-reference to `FR-003` and standardized test IDs to `TEST-*`. |
 
 ---
 
@@ -417,7 +418,7 @@ The system MUST use **SQLite** in offline mode with WAL (Write-Ahead Logging) en
 |---|---|---|---|---|---|---|
 | **FR-001** | Camera Management | Camera Initialization & Acquisition | System shall initialize the configured camera (laptop webcam/USB in Env A; RPi/USB camera in Env B) and acquire frames on demand or continuously during active sessions. | Must Have | Camera opens without error; frames are delivered at target resolution; frame read failure triggers fault within `< 2s` (exact TBD). | None |
 | **FR-002** | Camera Management | Camera Disconnection Detection | System shall detect physical camera disconnection, driver hang, or stale/frozen frames. | Must Have | Unplugging camera during `IDLE` or `CAPTURING` transitions system to `ERROR`, logs `SystemEvent`, and blocks start authorization. | FR-001 |
-| **FR-003** | Face Detection | Real-Time Face & Landmark Detection | System shall detect faces and extract facial landmarks using YuNet (or benchmarked detector). | Must Have | Bounding box and landmarks returned for visible faces in valid frames; 0-face and multi-face counts accurately reported. | FR-001 |
+| **FR-003** | Face Detection | Real-Time Face & Landmark Detection | System shall detect faces and extract facial landmarks using YuNet (or benchmarked detector). | Must Have | Bounding box and landmarks returned for visible faces in valid frames; 0-face and multi-face counts accurately reported; per-frame detection latency bounded to support end-to-end `NFR-002` target (`TBD` ms per-frame, established in `PH-04`/`PH-14`). | FR-001, NFR-002 |
 | **FR-004** | Face Quality Validation | Single-Face & Quality Gate | System shall reject frames with 0 or >1 faces, excessive blur, poor exposure, insufficient face size, or extreme pose. | Must Have | Blurry, dark, clipped, or multi-face frames are rejected before recognition with specific quality reason codes. | FR-003 |
 | **FR-005** | Operator Enrollment | Unbounded Guided Enrollment with Permanent IDs | System shall allow an authenticated admin to enroll any number of operators (4 used as starting example), assigning each a permanent, non-reusable `operator_id` and storing quality-checked embeddings. | Must Have | Admin can enroll any number of operators; assigned `operator_id` is never reused even after removal; templates stored with `model_version` and `preprocessing_version`. | FR-004, FR-014 |
 | **FR-006** | Face Recognition | Embedding Extraction & All-Enrolled Matching | System shall align detected faces, generate embeddings, and compute cosine similarity against **ALL enrolled operator templates** (`Active` and `Inactive`), then check `Active` status. | Must Have | Registered `Active` operators match above $\tau_{sim}$ with margin $\ge \Delta_{margin}$; unknown faces score below threshold or fail margin; `Inactive` operators are matched and passed to status check. | FR-003, FR-005 |
@@ -441,7 +442,7 @@ The system MUST use **SQLite** in offline mode with WAL (Write-Ahead Logging) en
 | **FR-024** | Vision & Biometrics | Same-Track Recognition & Liveness Binding | Recognition and liveness evidence shall correspond to the same `track_id` and authentication session; track change or loss beyond tolerance (`TBD`) shall invalidate evidence and restart verification. Neither recognition nor liveness alone may authorize. | Must Have | Mismatched `track_id` or session evidence rejected; track swap/loss restarts verification (`SAFETY-007`, `FG-DEC-004`, `PH-04`/`08`, `TEST-AI-002`). | FR-006, FR-009 |
 | **FR-025** | Hardware Interface | Isolated `forklift_running` Input | An isolated hardware input (`forklift_running`) shall detect running state and authorization consumption, ignore new auth requests while running, and deny new starts when running-state is unknown/invalid. | Must Have | New auth blocked while `RUNNING` or `RUNNING_STATE_UNKNOWN`; consumed auth never revoked (`SAFETY-003`, `SAFETY-004`, `FG-DEC-007`, `PH-10`/`16`, `TEST-HW-006`). | FR-013 |
 | **FR-026** | Hardware Interface | Independent Controller Expiry Enforcement | The approved controller shall independently enforce short-lived (`TBD`) unconsumed start-authorization expiry even if the RPi crashes, loses power, or disconnects, without stopping a running forklift. | Must Have | Late crank rejected after TTL even with RPi unplugged; running forklift unaffected (`SAFETY-002`, `FG-DEC-006`, `PH-10`/`16`, `TEST-SAFE-002`). | FR-011, FR-013 |
-| **FR-027** | Hardware Interface | Parallel-Only Supervisor Emergency Override | Supervisor emergency override shall operate strictly in parallel with the controller only and shall never bypass OEM interlocks, e-stop, seat/presence, parking-brake, or energize high-current circuits directly. | Must Have | Parallel-only wiring verified; OEM interlocks block start if open (`SAFETY-008`, `SAFETY-011`, `FG-DEC-028`, `PH-16`/`17`, `TC-20`). | FR-021 |
+| **FR-027** | Hardware Interface | Parallel-Only Supervisor Emergency Override | Supervisor emergency override shall operate strictly in parallel with the controller only and shall never bypass OEM interlocks, e-stop, seat/presence, parking-brake, or energize high-current circuits directly. | Must Have | Parallel-only wiring verified; OEM interlocks block start if open (`SAFETY-008`, `SAFETY-011`, `FG-DEC-028`, `PH-16`/`17`, `TEST-ACC-020`). | FR-021 |
 | **FR-028** | Power Management | Automatic Raspberry Pi Restart After Safe Shutdown | Power-management hardware shall automatically restart the RPi after safe shutdown when stable power returns, without interfering with a running forklift or reusing stale authorizations. | Must Have | Hardware restarts RPi -> `IDLE` with zero stale auth reuse (`SAFETY-012`, `FG-DEC-011`, `PH-15`/`16`, `TEST-REC-008`). | FR-022 |
 | **FR-029** | API Security | Disable Auth Start API in `vehicle_prod` | `POST /api/authentication/start` shall be enabled only in dev/sim environments and disabled in `vehicle_prod` builds; production config shall fail safely if accidentally enabled. | Must Have | `POST /api/authentication/start` returns `404`/`405` in `vehicle_prod`; hardware interface triggers auth (`SAFETY-010`, `FG-DEC-009`, `PH-11`/`15`, `TEST-SEC-012`). | FR-014 |
 
@@ -535,28 +536,28 @@ The system MUST use **SQLite** in offline mode with WAL (Write-Ahead Logging) en
 
 | Test ID | Scenario | Expected System Behavior | Pass Criteria |
 |---|---|---|---|
-| **TC-01** | Registered Active Operators (starting example: 4; up to max expected `TBD`) | Recognized when `Active` and live. | Correct permanent `operator_id` matched; `AUTHORIZED` issued; logged. |
-| **TC-02** | Unknown Operators | Rejected by threshold/margin. | `DENIED` (`UNKNOWN_OPERATOR`); 0 start authorizations. |
-| **TC-03** | Deactivated Operators | Face matched but status `Inactive`. | `DENIED` (`OPERATOR_INACTIVE`); 0 start authorizations. |
-| **TC-04** | No Detected Face | Empty cabin / looking away. | Verification timeout -> `DENIED` (`NO_FACE` / `VERIFICATION_TIMEOUT`). |
-| **TC-05** | Multiple Detected Faces | 2+ faces in frame. | Rejected at `QUALITY_CHECK` -> `DENIED` (`MULTIPLE_FACES`). |
-| **TC-06** | Poor Lighting | Severe under/over-exposure. | Unsuitable frames rejected; verification timeout -> `DENIED` (`POOR_QUALITY` / `VERIFICATION_TIMEOUT`). |
-| **TC-07** | Blurry Frames | Motion blur / out of focus. | Rejected at `QUALITY_CHECK`; never passed to recognition. |
-| **TC-08** | Different Facial Positions | Moderate head turn/tilt within bounds. | Accepted within calibrated pose limits; extreme angles rejected cleanly. |
-| **TC-09** | Glasses & Expected PPE | Safety glasses, hard hat (as applicable). | Calibrated behavior documented; genuine operator accepted within target FRR. |
-| **TC-10** | Printed Photograph Attack | Printed photo held to camera. | Rejected by liveness -> `DENIED` (`LIVENESS_FAILED`). |
-| **TC-11** | Phone Photograph Attack | Digital photo on smartphone screen. | Rejected by liveness -> `DENIED` (`LIVENESS_FAILED`). |
-| **TC-12** | Video Replay Attack | Recorded video played on screen. | Rejected by liveness -> `DENIED` (`LIVENESS_FAILED`). |
-| **TC-13** | Camera Disconnection | USB/CSI unplugged mid-session or idle. | Transition to `ERROR` within timeout; `SystemEvent` logged; start blocked. |
-| **TC-14** | AI Model Failure | Missing/corrupt ONNX model file. | Startup/session enters `ERROR`; start blocked. |
-| **TC-15** | Database Failure | SQLite file locked/corrupt/missing. | Transition to `ERROR`; start blocked. |
-| **TC-16** | Controller Comm Failure | Interlock controller unplugged/unresponsive. | Transition to `ERROR`; start blocked. |
-| **TC-17** | Power Interruption | Sudden power loss and restore. | Clean boot back to `IDLE`; no DB corruption; interlock safe. |
-| **TC-18** | Unused Authorization Timeout | Operator waits past TTL after `AUTHORIZED` without starting. | Transitions to `EXPIRED`; late start attempt rejected. |
-| **TC-19** | Duplicate Auth Commands | Replay of prior `AUTHORIZED` command. | Controller/engine rejects duplicate/stale command. |
-| **TC-20** | Supervisor Emergency Override | Supervisor turns physical key switch during face-system failure or with RPi powered off. | Forklift starts; OEM safety interlocks remain active; time, person, and reason recorded (electronically if up, on paper if down). |
-| **TC-21** | Low-Battery & System-Off Behavior | Backup battery drops to low threshold, then depletes/shuts down. | Low-battery warning issued; clean shutdown before brownout; normal start denied while system is off. |
-| **TC-22** | Max Expected Operator Scale (`TBD`) | Database populated with largest expected number of operators (`TBD`). | FAR, FRR, and matching latency remain within agreed `TBD` bounds. |
+| **TEST-ACC-001** | Registered Active Operators (starting example: 4; up to max expected `TBD`) | Recognized when `Active` and live. | Correct permanent `operator_id` matched; `AUTHORIZED` issued; logged. |
+| **TEST-ACC-002** | Unknown Operators | Rejected by threshold/margin. | `DENIED` (`UNKNOWN_OPERATOR`); 0 start authorizations. |
+| **TEST-ACC-003** | Deactivated Operators | Face matched but status `Inactive`. | `DENIED` (`OPERATOR_INACTIVE`); 0 start authorizations. |
+| **TEST-ACC-004** | No Detected Face | Empty cabin / looking away. | Verification timeout -> `DENIED` (`NO_FACE` / `VERIFICATION_TIMEOUT`). |
+| **TEST-ACC-005** | Multiple Detected Faces | 2+ faces in frame. | Rejected at `QUALITY_CHECK` -> `DENIED` (`MULTIPLE_FACES`). |
+| **TEST-ACC-006** | Poor Lighting | Severe under/over-exposure. | Unsuitable frames rejected; verification timeout -> `DENIED` (`POOR_QUALITY` / `VERIFICATION_TIMEOUT`). |
+| **TEST-ACC-007** | Blurry Frames | Motion blur / out of focus. | Rejected at `QUALITY_CHECK`; never passed to recognition. |
+| **TEST-ACC-008** | Different Facial Positions | Moderate head turn/tilt within bounds. | Accepted within calibrated pose limits; extreme angles rejected cleanly. |
+| **TEST-ACC-009** | Glasses & Expected PPE | Safety glasses, hard hat (as applicable). | Calibrated behavior documented; genuine operator accepted within target FRR. |
+| **TEST-ACC-010** | Printed Photograph Attack | Printed photo held to camera. | Rejected by liveness -> `DENIED` (`LIVENESS_FAILED`). |
+| **TEST-ACC-011** | Phone Photograph Attack | Digital photo on smartphone screen. | Rejected by liveness -> `DENIED` (`LIVENESS_FAILED`). |
+| **TEST-ACC-012** | Video Replay Attack | Recorded video played on screen. | Rejected by liveness -> `DENIED` (`LIVENESS_FAILED`). |
+| **TEST-ACC-013** | Camera Disconnection | USB/CSI unplugged mid-session or idle. | Transition to `ERROR` within timeout; `SystemEvent` logged; start blocked. |
+| **TEST-ACC-014** | AI Model Failure | Missing/corrupt ONNX model file. | Startup/session enters `ERROR`; start blocked. |
+| **TEST-ACC-015** | Database Failure | SQLite file locked/corrupt/missing. | Transition to `ERROR`; start blocked. |
+| **TEST-ACC-016** | Controller Comm Failure | Interlock controller unplugged/unresponsive. | Transition to `ERROR`; start blocked. |
+| **TEST-ACC-017** | Power Interruption | Sudden power loss and restore. | Clean boot back to `IDLE`; no DB corruption; interlock safe. |
+| **TEST-ACC-018** | Unused Authorization Timeout | Operator waits past TTL after `AUTHORIZED` without starting. | Transitions to `EXPIRED`; late start attempt rejected. |
+| **TEST-ACC-019** | Duplicate Auth Commands | Replay of prior `AUTHORIZED` command. | Controller/engine rejects duplicate/stale command. |
+| **TEST-ACC-020** | Supervisor Emergency Override | Supervisor turns physical key switch during face-system failure or with RPi powered off. | Forklift starts; OEM safety interlocks remain active; time, person, and reason recorded (electronically if up, on paper if down). |
+| **TEST-ACC-021** | Low-Battery & System-Off Behavior | Backup battery drops to low threshold, then depletes/shuts down. | Low-battery warning issued; clean shutdown before brownout; normal start denied while system is off. |
+| **TEST-ACC-022** | Max Expected Operator Scale (`TBD`) | Database populated with largest expected number of operators (`TBD`). | FAR, FRR, and matching latency remain within agreed `TBD` bounds. |
 
 ### 24.2 Quantitative Metrics & Validation Methodology
 Separate metrics MUST be recorded and reported:
@@ -593,7 +594,7 @@ Testing solely with a small starting example such as 4 enrolled operators cannot
 | **Phase 10** | Hardware Abstraction and Software Ignition Simulator | Implement `InterlockPort` HAL and Software Ignition Simulator (`forklift_running`, expiry). | HAL interface, simulator adapter, running-state sim. | Phase 9 / Sim ready |
 | **Phase 11** | Database, API and Administrator Dashboard Integration | Integrate FastAPI (`vehicle_prod` API restriction), admin RBAC, Streamlit dashboard. | Backend API, Admin Dashboard, API restriction tests. | Phase 6, 10 / UI/API ready |
 | **Phase 12** | Security, Privacy and Reliability Hardening | Harden password hashing, template protection, backups, and fault recovery. | Security, privacy, and reliability hardening reports. | Phase 11 / Pre-accept ready |
-| **Phase 13** | Full Laptop Integration and Acceptance Testing | Execute full end-to-end `Env A` acceptance (`TC-01`–`TC-22` adapted for simulator). | Laptop Prototype Acceptance Report. | Phase 12 / **Gate E** |
+| **Phase 13** | Full Laptop Integration and Acceptance Testing | Execute full end-to-end `Env A` acceptance (`TEST-ACC-001`–`TEST-ACC-022` adapted for simulator). | Laptop Prototype Acceptance Report. | Phase 12 / **Gate E** |
 | **Phase 14** | Raspberry Pi 5 Hardware Preparation and Benchmarking | Port to RPi 5 (`Env B`); benchmark OpenCV DNN vs ONNX Runtime, CPU, RAM, thermals. | RPi 5 hardware baseline & benchmark report. | Phase 13 / Pre-deploy ready |
 | **Phase 15** | Raspberry Pi Application Deployment and Recovery | Deploy `systemd` offline service with safe shutdown & hardware auto-restart. | `systemd` package, power-recovery & offline reports. | Phase 14 / **Gate F** |
 | **Phase 16** | Approved Hardware-Bench Integration | Validate isolated bench controller, independent expiry, `forklift_running`, parallel override. | Hardware-Bench Validation Report. | Phase 15 / **Gate G** |
@@ -631,18 +632,18 @@ Testing solely with a small starting example such as 4 enrolled operators cannot
 | **RSK-03** | False rejection of authorized operator | Medium | Medium | Multi-sample enrollment across poses, quality feedback, re-enrollment option. | FRR testing across lighting/PPE conditions (Phase 8/11). |
 | **RSK-04** | Photo and video spoofing | Medium | Critical | Dedicated anti-spoofing model (no blink-only), screen/glare evaluation. | Physical print/phone/video attack suite (Phase 5/8). |
 | **RSK-05** | Poor lighting (glare/darkness) | High | High | Exposure gating, WDR camera evaluation, optional cabin IR/fill light (`TBD`). | Lighting stress tests (Phase 2/9). |
-| **RSK-06** | Face obstruction by PPE (glasses/helmet/mask) | Medium | High | Test with site-specific PPE; define PPE policy in Open Questions. | PPE test cases (TC-09) in Phase 8. |
-| **RSK-07** | Camera disconnection | Medium | High | Frame timeout watchdog -> `ERROR` state -> block new starts. | Unplug fault injection test (TC-13). |
+| **RSK-06** | Face obstruction by PPE (glasses/helmet/mask) | Medium | High | Test with site-specific PPE; define PPE policy in Open Questions. | PPE test cases (TEST-ACC-009) in Phase 8. |
+| **RSK-07** | Camera disconnection | Medium | High | Frame timeout watchdog -> `ERROR` state -> block new starts. | Unplug fault injection test (TEST-ACC-013). |
 | **RSK-08** | Raspberry Pi overheating | Medium | High | Active/passive cooling, thermal monitoring (`vcgencmd`), model optimization. | Sustained load thermal test on RPi 5 (Phase 9). |
 | **RSK-09** | Software crashes | Low–Med | High | `systemd` auto-restart, exception isolation, fail-closed interlock. | Crash/kill-9 recovery test (Phase 9). |
-| **RSK-10** | Database corruption | Low | High | SQLite WAL mode, `PRAGMA integrity_check` on boot, industrial storage, backups. | Power-cut corruption test (TC-17). |
-| **RSK-11** | Power interruption, battery depletion, or unsafe charging | Medium | High | Backup battery with protected charging/voltage conversion, low-battery warning, safe shutdown; fail-closed when system is off. | Power-cycle, low-battery shutdown & off-state tests (`TC-17`, `TC-21`). |
-| **RSK-12** | Controller communication failure | Low–Med | Critical | Heartbeat monitoring; immediate `ERROR` & start block on comm loss. | Controller disconnect test (TC-16). |
+| **RSK-10** | Database corruption | Low | High | SQLite WAL mode, `PRAGMA integrity_check` on boot, industrial storage, backups. | Power-cut corruption test (TEST-ACC-017). |
+| **RSK-11** | Power interruption, battery depletion, or unsafe charging | Medium | High | Backup battery with protected charging/voltage conversion, low-battery warning, safe shutdown; fail-closed when system is off. | Power-cycle, low-battery shutdown & off-state tests (`TEST-ACC-017`, `TEST-ACC-021`). |
+| **RSK-12** | Controller communication failure | Low–Med | Critical | Heartbeat monitoring; immediate `ERROR` & start block on comm loss. | Controller disconnect test (TEST-ACC-016). |
 | **RSK-13** | Biometric data exposure | Low | Critical | Offline-only, encrypted/protected storage, no raw image retention, `.gitignore`. | Security & repo audit (Phase 8). |
 | **RSK-14** | Unsafe electrical integration | Low | Critical | Strict prohibition of direct GPIO wiring; OEM review & hazard analysis. | Electrical schematic & safety sign-off (Phase 10). |
 | **RSK-15** | Dependence on unvalidated model | High | High | Mandatory benchmarking of YuNet+SFace vs SCRFD+ArcFace & liveness models. | Benchmark report before Phase 9 lock-in. |
-| **RSK-16** | Supervisor emergency override misuse or missing audit log | Low–Med | High | Key held only by supervisor; mandatory time/person/reason log (paper when down, electronic when up). | Physical key custody audit & `TC-20` verification. |
-| **RSK-17** | Accuracy or speed degradation at max expected operator count | Medium | Medium | Benchmark FAR, FRR, and matching latency at largest expected operator count (`TBD`). | Scale test (`TC-22`) in Phase 8 & 9. |
+| **RSK-16** | Supervisor emergency override misuse or missing audit log | Low–Med | High | Key held only by supervisor; mandatory time/person/reason log (paper when down, electronic when up). | Physical key custody audit & `TEST-ACC-020` verification. |
+| **RSK-17** | Accuracy or speed degradation at max expected operator count | Medium | Medium | Benchmark FAR, FRR, and matching latency at largest expected operator count (`TBD`). | Scale test (`TEST-ACC-022`) in Phase 8 & 9. |
 
 ---
 
@@ -676,7 +677,7 @@ Testing solely with a small starting example such as 4 enrolled operators cannot
 
 A phase or release is considered **Done** only when:
 1. All **Must Have** Functional Requirements (`FR-001`–`FR-029`) and Non-Functional Requirements (`NFR-001`–`NFR-016`) for the target environment are implemented and verified.
-2. All 22 Test Cases (`TC-01`–`TC-22`) pass with documented evidence, zero skipped safety assertions, and measured metrics (FAR, FRR, GAR, APCER/BPCER, latency, CPU/RAM, and max-operator-count scale).
+2. All 22 Test Cases (`TEST-ACC-001`–`TEST-ACC-022`) pass with documented evidence, zero skipped safety assertions, and measured metrics (FAR, FRR, GAR, APCER/BPCER, latency, CPU/RAM, and max-operator-count scale).
 3. Model benchmarks (YuNet/SFace vs. alternatives) and liveness validation results are documented.
 4. Zero real biometric data, operator images, or credentials exist in version control.
 5. For Environment B / Vehicle Integration: OEM approval, electrical isolation verification, and hazard analysis sign-off are complete.
