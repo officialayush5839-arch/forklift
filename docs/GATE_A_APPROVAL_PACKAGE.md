@@ -59,7 +59,7 @@ This package formalizes all **20** rows of the Gate A (`PH-00`) approval checkli
   - Documentation consistency, safety rule alignment (`SAFETY-001`–`015`), test-ID resolution (`137` / `137`), and phase separation are verified ready for formal review ([PH00_FINAL_VERIFICATION.md](PH00_FINAL_VERIFICATION.md)).
   - **Zero** human approval records (`APR-*`), signatures, review references, or review dates exist (`0 / 20` satisfied).
   - Open findings `GATE-REV-01` (`FG-DEC-027`/`036` scope for `PH-01`) and `GATE-REV-02` (confirmation of `Ayush; Vipul` specialist authority or assignment of qualified specialist reviewers) remain unresolved.
-- **PH-01 Implementation Authorization:** **NOT GRANTED.**
+- **PH-01 Implementation Authorization:** **`PERMITTED FOR ENV A SOFTWARE PROTOTYPE ONLY (STAGED HUMAN APPROVAL POLICY)`** — Formal Gate A human sign-off remains `PENDING HUMAN APPROVAL` (`0 / 20` `APR-*` records), but per Project Owner direction (`2026-12-26`), `Environment A` software-only development (`PH-01`–`PH-13`, simulator-only) may proceed while formal human approval is deferred to hardware/vehicle stages (`PH-14`–`PH-18`). All `SAFETY-001`–`015` controls, `GATE-REV-01`/`02` open items, and blocked hardware decisions remain intact.
 
 | Gate A Decision Field | Current Value |
 |---|---|
