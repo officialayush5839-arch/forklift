@@ -2,7 +2,7 @@
 
 **Document ID:** `FG-ARCH-001`  
 **Project Name:** ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System  
-**Version:** 1.1.1-provisional  
+**Version:** 1.1.3-provisional  
 **Status:** Provisional — Pending Engineering, Safety, and OEM Review  
 
 ---
@@ -14,12 +14,12 @@
 | **Document ID** | `FG-ARCH-001` |
 | **Document Title** | ForkliftGuard System Architecture Document |
 | **Project Name** | ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System |
-| **Version** | `1.1.1-provisional` |
+| **Version** | `1.1.3-provisional` |
 | **Creation Date** | `2026-12-24` |
 | **Document Status** | Provisional (Draft for Architecture & Safety Review) |
 | **Authoring Roles** | Principal Software Architect; Senior AI/ML & CV Architect; Embedded Systems Architect; Raspberry Pi & Edge Computing Engineer; Industrial Automation & Control Systems Engineer; Cybersecurity Architect; Database Architect; Senior Technical Documentation Engineer; Independent Architecture Reviewer |
 | **Reviewers** | TBD (Embedded Lead, Industrial Safety Engineer, Forklift OEM Representative, Cybersecurity Lead) |
-| **Source Document** | [docs/PRD.md](PRD.md) (v1.2.0); [docs/DECISIONS.md](DECISIONS.md) (v1.0.1) |
+| **Source Document** | [docs/PRD.md](PRD.md) (v1.2.1); [docs/DECISIONS.md](DECISIONS.md) (v1.0.3) |
 | **Approval Status** | **Unapproved — Provisional until reviewed and signed off by Engineering, Safety, and OEM authorities** |
 
 ### Version History
@@ -29,6 +29,8 @@
 | `1.0.0-provisional` | `2026-12-24` | Multidisciplinary Architecture Team | Initial complete 32-section System Architecture Document derived from `docs/PRD.md` v1.1.0. |
 | `1.1.0-provisional` | `2026-12-24` | Multidisciplinary Architecture Team | Targeted revision: clarified controller start-permission-only role and pre-start vs. consumption vs. running phases; added isolated `forklift_running` input and 5 running-state states; mandated independent controller-side expiry enforcement; added face tracking and same-track/same-frame binding for recognition and liveness; added power-management auto-restart after safe shutdown; disabled `POST /api/authentication/start` in vehicle/production builds; corrected supervisor override diagram/architecture to sit strictly in parallel with the controller while keeping all OEM safety interlocks in circuit. |
 | `1.1.1-provisional` | `2026-12-26` | Principal Systems Architect | Standardized SQLite `PRAGMA synchronous=FULL;` durability; mapped Section 27 ADRs to canonical `FG-DEC-*` IDs; replaced `file:///` link with relative link; added `FR-024`–`FR-029` traceability. |
+| `1.1.2-provisional` | `2026-12-26` | Principal Systems Architect | Post-audit corrections (`MED-001`, `LOW-001`): added `consent_recorded`, `track_id`, and `SCHEMA_MIGRATIONS` to Section 10.1 ER diagram to match `TECHNICAL_SPECIFICATION.md` Section 9; standardized test IDs to `TEST-*`. |
+| `1.1.3-provisional` | `2026-12-26` | Principal Systems Architect | Synchronized Document Control source references to `PRD.md` v1.2.1 and `DECISIONS.md` v1.0.3. |
 
 ---
 
@@ -171,7 +173,7 @@ flowchart TB
 - **Error Handling:** Emits `CAMERA_DISCONNECTED` / `FRAME_TIMEOUT` to Monitoring and Authorization Engine -> immediate transition to `ERROR` (fail-closed).
 - **Security Considerations:** No network streaming of raw video; frame buffers reside strictly in volatile memory.
 - **Exposed Interfaces:** `CameraService.open()`, `read_frame()`, `get_health()`, `close()`.
-- **Testing Requirements:** Mocked frame source unit tests; physical/simulated disconnect fault-injection (`TC-13`).
+- **Testing Requirements:** Mocked frame source unit tests; physical/simulated disconnect fault-injection (`TEST-ACC-013`).
 
 ### 6.2 Frame Validation and Quality Assessment
 - **Purpose:** Gate out unsuitable frames before recognition or liveness inference.
@@ -184,7 +186,7 @@ flowchart TB
 - **Error Handling:** Returns `passed=False` with explicit `reason_code`; never throws unhandled exceptions into FSM.
 - **Security Considerations:** Prevents degraded frames from causing false matches.
 - **Exposed Interfaces:** `FrameValidator.validate(frame, detections) -> QualityResult`.
-- **Testing Requirements:** Synthetic blur, dark, overexposed, 0-face, and multi-face test suite (`TC-04`–`TC-08`).
+- **Testing Requirements:** Synthetic blur, dark, overexposed, 0-face, and multi-face test suite (`TEST-ACC-004`–`TEST-ACC-008`).
 
 ### 6.3 Face Detection and Tracking
 - **Purpose:** Locate human face(s), extract 5-point facial landmarks, and maintain continuous track identity across frames in a verification session.
@@ -197,7 +199,7 @@ flowchart TB
 - **Error Handling:** Model load/runtime failure logs `AI_DETECTOR_FAULT` and forces FSM to `ERROR`. Track switch or tracking loss invalidates session evidence.
 - **Security Considerations:** SHA-256 checksum verified on model load; prevents face-swap mid-session.
 - **Exposed Interfaces:** `FaceDetector.detect_and_track(frame, session_id) -> TrackResult`.
-- **Testing Requirements:** Model integrity test (`TC-14`), track-continuity, track-switch, and track-loss tests.
+- **Testing Requirements:** Model integrity test (`TEST-ACC-014`), track-continuity, track-switch, and track-loss tests.
 
 ### 6.4 Face Alignment and Preprocessing
 - **Purpose:** Produce geometrically normalized face crops identical between enrollment and authentication.
@@ -234,7 +236,7 @@ flowchart TB
 - **Dependencies:** ONNX Runtime / OpenCV DNN, NumPy.
 - **Failure Conditions:** Model unavailable, inconclusive/low confidence, spoof detected, `track_id` mismatch.
 - **Error Handling:** Spoof detected -> `DENIED` (`LIVENESS_FAILED`); `track_id` mismatch -> invalidate evidence & restart; model crash -> `ERROR`.
-- **Security Considerations:** Must be validated against physical print, phone screen, and video replay attacks (`TC-10`–`TC-12`).
+- **Security Considerations:** Must be validated against physical print, phone screen, and video replay attacks (`TEST-ACC-010`–`TEST-ACC-012`).
 - **Exposed Interfaces:** `LivenessDetector.evaluate(frames, detections) -> LivenessResult`.
 - **Testing Requirements:** APCER/BPCER evaluation on physical spoof suite.
 
@@ -266,7 +268,7 @@ flowchart TB
 - **Error Handling:** Empty active/enrolled gallery denies start (`NO_ENROLLED_OPERATORS`); version mismatch -> `ERROR`.
 - **Security Considerations:** Prevents deactivated operators from slipping through; prevents lookalike ambiguity.
 - **Exposed Interfaces:** `OperatorMatcher.resolve(probe_embedding) -> IdentityResolution`.
-- **Testing Requirements:** Unknown, inactive (`TC-03`), ambiguous pair, and max-expected-operator-count (`TC-22`) tests.
+- **Testing Requirements:** Unknown, inactive (`TEST-ACC-003`), ambiguous pair, and max-expected-operator-count (`TEST-ACC-022`) tests.
 
 ### 6.9 Authorization Engine
 - **Purpose:** Deterministic safety-critical decision maker that owns the 11-state FSM and integrates the `forklift_running` vehicle status.
@@ -303,7 +305,7 @@ flowchart TB
 - **Failure Conditions:** Clock skew, duplicate start trigger while session active.
 - **Error Handling:** Duplicate triggers during active session are ignored/rejected; expired sessions cannot be replayed.
 - **Exposed Interfaces:** `SessionManager.create()`, `is_verification_timed_out()`, `is_auth_expired()`, `close()`.
-- **Testing Requirements:** Timeout boundary tests (`TC-18`, `TC-19`, `FR-023`).
+- **Testing Requirements:** Timeout boundary tests (`TEST-ACC-018`, `TEST-ACC-019`, `FR-023`).
 
 ### 6.11 Hardware Abstraction Layer (HAL)
 - **Purpose:** Decouple Authorization Engine from physical ignition/interlock hardware and `forklift_running` status sensing.
@@ -315,7 +317,7 @@ flowchart TB
 - **Failure Conditions:** Serial/bus disconnect, ack timeout, controller internal fault.
 - **Error Handling:** Returns unhealthy/nack -> Authorization Engine enters `ERROR` and blocks new starts.
 - **Exposed Interfaces:** `InterlockPort.request_start(session_id, ttl_s)`, `check_health()`, `revoke(session_id)`.
-- **Testing Requirements:** Simulator unit tests; mock controller timeout/disconnect tests (`TC-16`).
+- **Testing Requirements:** Simulator unit tests; mock controller timeout/disconnect tests (`TEST-ACC-016`).
 
 ### 6.12 Ignition Simulator
 - **Purpose:** Provide a safe, software-only ignition and interlock simulation for Environment A (Laptop) and Environment B bench testing without vehicle wiring.
@@ -324,7 +326,7 @@ flowchart TB
 - **Outputs:** Simulated ignition request, virtual relay state, acknowledgements.
 - **Security/Safety:** Explicitly isolated from any real vehicle wiring.
 - **Exposed Interfaces:** Implements `InterlockPort` + simulator control API/UI hooks.
-- **Testing Requirements:** End-to-end Env A automated test harness (`TC-01`–`TC-22`).
+- **Testing Requirements:** End-to-end Env A automated test harness (`TEST-ACC-001`–`TEST-ACC-022`).
 
 ### 6.13 Administrator Dashboard
 - **Purpose:** Simple, local operational UI (Streamlit) for authorized administrators.
@@ -345,7 +347,7 @@ flowchart TB
 - **Failure Conditions:** Disk full, file locked, corrupted DB file.
 - **Error Handling:** Raises `DatabaseFault` -> FSM enters `ERROR` (fail-closed).
 - **Security Considerations:** Raw biometric images are NOT stored indefinitely by default; embeddings protected via OS permissions and optional SQLCipher/encryption at rest.
-- **Testing Requirements:** Transaction rollback, power-cut WAL recovery (`TC-17`), and corruption-handling tests (`TC-15`).
+- **Testing Requirements:** Transaction rollback, power-cut WAL recovery (`TEST-ACC-017`), and corruption-handling tests (`TEST-ACC-015`).
 
 ### 6.15 Monitoring and Audit Logging
 - **Purpose:** Provide complete traceability and health visibility without leaking secrets or raw biometrics.
@@ -690,6 +692,7 @@ erDiagram
         TEXT operator_id PK "Permanent, never reused"
         TEXT display_name
         TEXT status "Pending | Active | Inactive | Removed"
+        INTEGER consent_recorded "Mandatory 1 before enrollment"
         TEXT created_at
         TEXT updated_at
         TEXT enrolled_at
@@ -713,6 +716,7 @@ erDiagram
         TEXT reason_code
         REAL similarity_score
         TEXT liveness_result
+        TEXT track_id "Session-bound face track ID"
         TEXT software_version
     }
 
@@ -732,7 +736,15 @@ erDiagram
         TEXT role
         TEXT created_at
     }
+
+    SCHEMA_MIGRATIONS {
+        INTEGER version PK
+        TEXT applied_at
+    }
 ```
+
+> [!NOTE]
+> **Schema Alignment (`MED-001`):** `OPERATORS.consent_recorded` (`1` mandatory before enrollment capture), `AUTHENTICATION_EVENTS.track_id` (records the session-bound face track identifier per `SAFETY-007`), and `SCHEMA_MIGRATIONS` (tracks versioned SQLite upgrades) match the normative SQLite schema in `docs/TECHNICAL_SPECIFICATION.md` Section 9.
 
 ### 10.2 Storage, Retention, and Protection
 - **Engine:** SQLite 3 in **WAL mode** (`PRAGMA journal_mode=WAL;`) with `PRAGMA synchronous=FULL;` (applied per SQLite connection for crash-safe durability), `PRAGMA foreign_keys=ON;`, and startup `PRAGMA integrity_check;`.
@@ -855,14 +867,14 @@ The Authorization Engine depends **only** on the abstract `InterlockPort` contra
 
 | Threat | Impact | Mitigation |
 |---|---|---|
-| **Printed Photo Attack** | Unauthorized start | Dedicated anti-spoofing liveness model (`TC-10`). |
-| **Phone Display Attack** | Unauthorized start | Dedicated anti-spoofing model evaluating screen/moiré/glare (`TC-11`). |
-| **Video Replay Attack** | Unauthorized start | Multi-frame temporal + texture liveness analysis (`TC-12`). |
+| **Printed Photo Attack** | Unauthorized start | Dedicated anti-spoofing liveness model (`TEST-ACC-010`). |
+| **Phone Display Attack** | Unauthorized start | Dedicated anti-spoofing model evaluating screen/moiré/glare (`TEST-ACC-011`). |
+| **Video Replay Attack** | Unauthorized start | Multi-frame temporal + texture liveness analysis (`TEST-ACC-012`). |
 | **Unauthorized Enrollment** | Rogue operator added | Admin authentication required; consent & audit event logged. |
 | **Operator Account Manipulation** | Deactivated operator starts forklift | Admin-only RBAC; `OPERATOR_INACTIVE` enforced after all-enrolled match. |
 | **Database Tampering** | Forged templates or logs | OS file permissions, encryption at rest, startup integrity check. |
-| **Model Replacement** | Weakened/backdoored model | SHA-256 checksum verification before model load (`TC-14`). |
-| **Stale Authorization Reuse** | Replay of old start grant | Fresh `session_id`, short TTL -> `EXPIRED`, controller anti-replay (`TC-18`, `TC-19`). |
+| **Model Replacement** | Weakened/backdoored model | SHA-256 checksum verification before model load (`TEST-ACC-014`). |
+| **Stale Authorization Reuse** | Replay of old start grant | Fresh `session_id`, short TTL -> `EXPIRED`, controller anti-replay (`TEST-ACC-018`, `TEST-ACC-019`). |
 | **Controller Comm Attack** | Spoofed start pulse | Isolated physical bus, session-bound tokens, heartbeat monitoring. |
 | **Physical Tampering** | Direct wiring bypass | Tamper-resistant enclosure, OEM-reviewed interlock, key-custody governance. |
 | **Administrator Compromise** | Full system control | Strong password policy, forced default-credential change, audit trail. |
@@ -1102,15 +1114,15 @@ flowchart TD
 1. **Unit Testing:** Individual modules (`FrameValidator`, `OperatorMatcher`, `SessionManager`, FSM transitions).
 2. **Integration Testing:** End-to-end pipeline with mocked camera and `SimulatorAdapter`.
 3. **AI Model Testing:** YuNet/SFace/Liveness inference determinism and checksum verification.
-4. **Recognition Calibration Testing:** Genuine vs. impostor score distributions for $\tau_{sim}$ and $\Delta_{margin}$, including max-expected-operator-count (`TC-22`).
-5. **Liveness Attack Testing:** Physical printed photo, phone screen, and video replay suites (`TC-10`–`TC-12`).
+4. **Recognition Calibration Testing:** Genuine vs. impostor score distributions for $\tau_{sim}$ and $\Delta_{margin}$, including max-expected-operator-count (`TEST-ACC-022`).
+5. **Liveness Attack Testing:** Physical printed photo, phone screen, and video replay suites (`TEST-ACC-010`–`TEST-ACC-012`).
 6. **API Testing:** FastAPI schema validation, RBAC, error codes, and **tests proving `POST /api/authentication/start` is disabled/unavailable in vehicle/production builds** (with no env-config bypass).
 7. **Database Testing:** WAL concurrency, power-cut recovery, **post-restart DB integrity**, and corruption handling.
 8. **Security Testing:** Unauthenticated access, replay attacks, and log redaction.
-9. **Fault-Injection Testing:** Camera disconnect, missing model, DB lock, controller timeout, low battery, **`RUNNING_STATE_UNKNOWN` fail-closed**, **face track loss/swap invalidation**, and **power-mgmt auto-restart with zero stale auth reuse** (`TC-13`–`TC-17`, `TC-21`).
+9. **Fault-Injection Testing:** Camera disconnect, missing model, DB lock, controller timeout, low battery, **`RUNNING_STATE_UNKNOWN` fail-closed**, **face track loss/swap invalidation**, and **power-mgmt auto-restart with zero stale auth reuse** (`TEST-ACC-013`–`TEST-ACC-017`, `TEST-ACC-021`).
 10. **Hardware Simulation:** Full Env A software ignition simulator suite.
 11. **Raspberry Pi Benchmarking:** Latency, CPU, RAM, thermal, and `systemd` recovery on RPi 5.
-12. **Approved Hardware-Bench Testing:** Physical bench validation with isolated interlock controller and supervisor key switch (`TC-20`).
+12. **Approved Hardware-Bench Testing:** Physical bench validation with isolated interlock controller and supervisor key switch (`TEST-ACC-020`).
 13. **Controlled Vehicle Validation:** Only after formal OEM, electrical, and safety approvals.
 
 ### 26.2 Biometric Metrics & Safety Disclaimer
@@ -1145,12 +1157,12 @@ FAR, FRR, GAR ($1 - \text{FRR}$), and Liveness APCER/BPCER MUST be measured and 
 | Risk ID | Description | Likelihood | Impact | Severity | Mitigation | Validation Strategy | Owner |
 |---|---|---|---|---|---|---|---|
 | **AR-01** | False acceptance of unauthorized person | Low–Med | Critical | High | $\tau_{sim}$ + $\Delta_{margin}$, multi-frame voting, liveness | Extended impostor FAR benchmark | AI/ML Architect |
-| **AR-02** | Photo/phone/video spoofing bypass | Medium | Critical | High | Dedicated anti-spoofing model; reject blink-only | Physical spoof test suite (`TC-10`–`TC-12`) | AI/ML Architect |
-| **AR-03** | Camera disconnect / poor lighting | High | High | High | Disconnect watchdog -> `ERROR`; quality gate; WDR/IR eval | Unplug & lighting tests (`TC-06`, `TC-13`) | Embedded Eng |
+| **AR-02** | Photo/phone/video spoofing bypass | Medium | Critical | High | Dedicated anti-spoofing model; reject blink-only | Physical spoof test suite (`TEST-ACC-010`–`TEST-ACC-012`) | AI/ML Architect |
+| **AR-03** | Camera disconnect / poor lighting | High | High | High | Disconnect watchdog -> `ERROR`; quality gate; WDR/IR eval | Unplug & lighting tests (`TEST-ACC-006`, `TEST-ACC-013`) | Embedded Eng |
 | **AR-04** | Unsafe electrical / GPIO integration | Low | Critical | Critical | Strict prohibition on direct GPIO; isolated HAL + OEM review | Schematic & hazard analysis (Phase 10) | Industrial Eng |
-| **AR-05** | Power interruption / battery depletion | Medium | High | High | Backup battery + protected charger + safe shutdown + off=deny | Power-cut & low-batt tests (`TC-17`, `TC-21`) | Embedded Eng |
+| **AR-05** | Power interruption / battery depletion | Medium | High | High | Backup battery + protected charger + safe shutdown + off=deny | Power-cut & low-batt tests (`TEST-ACC-017`, `TEST-ACC-021`) | Embedded Eng |
 | **AR-06** | Operator usability / high FRR delays | Medium | Medium | Medium | Multi-sample enrollment, clear feedback, max ignition wait `TBD` | Usability walkthrough & FRR testing | Product / AI |
-| **AR-07** | Supervisor override misuse / unlogged | Low–Med | High | High | Physical key custody + mandatory time/person/reason log | Override audit & `TC-20` | Site Safety |
+| **AR-07** | Supervisor override misuse / unlogged | Low–Med | High | High | Physical key custody + mandatory time/person/reason log | Override audit & `TEST-ACC-020` | Site Safety |
 | **AR-08** | RPi 5 thermal throttling / latency | Medium | High | High | Active cooling, model optimization, ONNX Runtime benchmarking | RPi 5 soak & thermal profiling | RPi Engineer |
 
 ---
@@ -1185,39 +1197,39 @@ FAR, FRR, GAR ($1 - \text{FRR}$), and Liveness APCER/BPCER MUST be measured and 
 
 | PRD Requirement ID | Requirement Summary | Architecture Section | Responsible Module | Validation Method |
 |---|---|---|---|---|
-| **OBJ-01** | Restrict start to registered active operators (FAR/FRR `TBD`) | Sec 6.7–6.9, 9.4 | `enrollment`, `vision`, `authorization` | Genuine/impostor & max-scale tests (`TC-01`, `TC-22`) |
+| **OBJ-01** | Restrict start to registered active operators (FAR/FRR `TBD`) | Sec 6.7–6.9, 9.4 | `enrollment`, `vision`, `authorization` | Genuine/impostor & max-scale tests (`TEST-ACC-001`, `TEST-ACC-022`) |
 | **OBJ-02** | 100% offline operation | Sec 3, 16, 17 | All modules | Air-gapped Env A & B test |
-| **OBJ-03** | Prevent presentation attacks | Sec 6.6, 9.2 | `vision` (Liveness) | Spoof test suite (`TC-10`–`TC-12`) |
+| **OBJ-03** | Prevent presentation attacks | Sec 6.6, 9.2 | `vision` (Liveness) | Spoof test suite (`TEST-ACC-010`–`TEST-ACC-012`) |
 | **OBJ-04** | Validate full stack on Laptop (Env A) | Sec 6.12, 16 | `hardware` (Simulator), `tests` | Full Env A test matrix |
 | **OBJ-05** | Deploy & benchmark on RPi 5 (Env B) | Sec 17, 22 | `deployment`, `monitoring` | RPi 5 benchmark & soak test |
 | **OBJ-06** | Enforce industrial electrical & functional safety | Sec 12.4, 15 | `hardware` (HAL), Interlock | Schematic, hazard analysis, OEM review |
 | **FR-001** | Camera initialization & acquisition | Sec 6.1 | `camera` | Camera init & frame tests |
-| **FR-002** | Camera disconnection detection | Sec 6.1, 21 | `camera`, `monitoring` | Disconnect fault injection (`TC-13`) |
+| **FR-002** | Camera disconnection detection | Sec 6.1, 21 | `camera`, `monitoring` | Disconnect fault injection (`TEST-ACC-013`) |
 | **FR-003** | Real-time face & landmark detection | Sec 6.3, 9 | `vision` (Detector) | Detection unit & benchmark tests |
-| **FR-004** | Single-face & quality validation gate | Sec 6.2 | `vision` (Validator) | `TC-04`–`TC-08` |
+| **FR-004** | Single-face & quality validation gate | Sec 6.2 | `vision` (Validator) | `TEST-ACC-004`–`TEST-ACC-008` |
 | **FR-005** | Unbounded guided enrollment with permanent IDs | Sec 6.7, 10 | `enrollment`, `database` | Enrollment & ID non-reuse tests |
-| **FR-006** | Embedding extraction & all-enrolled matching | Sec 6.5, 6.8 | `vision`, `enrollment` | `TC-01`, `TC-02`, `TC-03` |
+| **FR-006** | Embedding extraction & all-enrolled matching | Sec 6.5, 6.8 | `vision`, `enrollment` | `TEST-ACC-001`, `TEST-ACC-002`, `TEST-ACC-003` |
 | **FR-007** | Multi-frame verification ($K$-of-$N$) | Sec 6.9, 9.4 | `authorization` | Multi-frame consistency tests |
-| **FR-008** | Inactive operator detection (`OPERATOR_INACTIVE`) | Sec 6.8, 7 (WF-C) | `enrollment`, `authorization` | `TC-03` |
-| **FR-009** | Presentation-attack (liveness) detection | Sec 6.6, 7 (WF-D) | `vision` (Liveness) | `TC-10`–`TC-12` |
+| **FR-008** | Inactive operator detection (`OPERATOR_INACTIVE`) | Sec 6.8, 7 (WF-C) | `enrollment`, `authorization` | `TEST-ACC-003` |
+| **FR-009** | Presentation-attack (liveness) detection | Sec 6.6, 7 (WF-D) | `vision` (Liveness) | `TEST-ACC-010`–`TEST-ACC-012` |
 | **FR-010** | Deny-by-default authorization engine | Sec 6.9, 8 | `authorization` | 11-state FSM & fault tests |
-| **FR-011** | Short-lived session binding (`EXPIRED` only if unused) | Sec 6.10, 8 | `authorization` | `TC-18`, `TC-19` |
+| **FR-011** | Short-lived session binding (`EXPIRED` only if unused) | Sec 6.10, 8 | `authorization` | `TEST-ACC-018`, `TEST-ACC-019` |
 | **FR-012** | Software ignition simulator (Env A) | Sec 6.12, 13 | `hardware` (Simulator) | Env A simulation tests |
-| **FR-013** | Isolated interlock controller interface (Env B) | Sec 6.11, 12.4, 13 | `hardware` (HAL) | `TC-16`, bench test |
+| **FR-013** | Isolated interlock controller interface (Env B) | Sec 6.11, 12.4, 13 | `hardware` (HAL) | `TEST-ACC-016`, bench test |
 | **FR-014** | Admin authentication & access control | Sec 6.13, 11, 14 | `api`, `dashboard` | RBAC & auth security tests |
 | **FR-015** | Operator lifecycle operations | Sec 6.7, 11 | `enrollment`, `api` | CRUD & ID non-reuse tests |
 | **FR-016** | Audit log viewing & filtering | Sec 6.13, 6.15 | `dashboard`, `api`, `monitoring` | Dashboard log verification |
-| **FR-017** | Offline SQLite persistence (WAL + integrity) | Sec 6.14, 10 | `database` | `TC-15`, `TC-17` |
+| **FR-017** | Offline SQLite persistence (WAL + integrity) | Sec 6.14, 10 | `database` | `TEST-ACC-015`, `TEST-ACC-017` |
 | **FR-018** | Live diagnostics & health checks | Sec 6.13, 6.15 | `monitoring`, `api` | Diagnostics & fault tests |
-| **FR-019** | Fail-closed fault handling | Sec 8, 15, 21 | `authorization`, `monitoring` | `TC-13`–`TC-17` |
+| **FR-019** | Fail-closed fault handling | Sec 8, 15, 21 | `authorization`, `monitoring` | `TEST-ACC-013`–`TEST-ACC-017` |
 | **FR-020** | Zero-network autonomous execution | Sec 3, 16, 17 | All modules | Air-gapped execution test |
-| **FR-021** | Supervisor emergency override key switch | Sec 7 (WF-J), 12.4, 15 | `hardware`, OEM Interlock | `TC-20` + paper/electronic log audit |
-| **FR-022** | Backup battery, protected charging & safe shutdown | Sec 12.3, 15.3, 21 | `hardware`, `monitoring` | `TC-17`, `TC-21` |
-| **FR-023** | Maximum ignition wait timeout (`TBD`) | Sec 6.10, 8 | `authorization` | Timeout -> `DENIED` test (`TC-04`, `TC-06`) |
+| **FR-021** | Supervisor emergency override key switch | Sec 7 (WF-J), 12.4, 15 | `hardware`, OEM Interlock | `TEST-ACC-020` + paper/electronic log audit |
+| **FR-022** | Backup battery, protected charging & safe shutdown | Sec 12.3, 15.3, 21 | `hardware`, `monitoring` | `TEST-ACC-017`, `TEST-ACC-021` |
+| **FR-023** | Maximum ignition wait timeout (`TBD`) | Sec 6.10, 8 | `authorization` | Timeout -> `DENIED` test (`TEST-ACC-004`, `TEST-ACC-006`) |
 | **FR-024** | Same-track recognition & liveness binding (`SAFETY-007`) | Sec 6.3, 6.6, 9.1 | `vision`, `authorization` | Track-swap/loss invalidation tests |
 | **FR-025** | Isolated `forklift_running` input (`SAFETY-003`, `SAFETY-004`) | Sec 8.1, 12.4, 13 | `hardware`, `authorization` | Running-state & `UNKNOWN` tests |
 | **FR-026** | Independent controller expiry enforcement (`SAFETY-002`) | Sec 6.11, 12.4, 13 | `hardware`, Controller | Bench independent TTL expiry test |
-| **FR-027** | Parallel-only supervisor override (`SAFETY-008`, `SAFETY-011`) | Sec 7 (WF-J), 12.4, 15 | `hardware`, Override | `TC-20` + OEM interlock check |
+| **FR-027** | Parallel-only supervisor override (`SAFETY-008`, `SAFETY-011`) | Sec 7 (WF-J), 12.4, 15 | `hardware`, Override | `TEST-ACC-020` + OEM interlock check |
 | **FR-028** | Automatic RPi restart after safe shutdown (`SAFETY-012`) | Sec 12.3, 15.3, 17 | `hardware`, `deployment` | Auto-restart & zero-stale-auth test |
 | **FR-029** | Disable `POST /api/authentication/start` in `vehicle_prod` (`SAFETY-010`) | Sec 11.1, 17 | `api` | `vehicle_prod` `404`/`405` test |
 | **NFR-001** | Recognition performance (FAR/FRR/GAR) | Sec 9.4, 26.2 | `vision` | Extended impostor & genuine benchmark |
@@ -1234,8 +1246,8 @@ FAR, FRR, GAR ($1 - \text{FRR}$), and Liveness APCER/BPCER MUST be measured and 
 | **NFR-012** | Recovery (`systemd` restart & WAL) | Sec 15.3, 21, 25 | `deployment`, `database` | Crash & power-cut tests |
 | **NFR-013** | Auditability (versioned logs) | Sec 6.15, 10 | `monitoring`, `database` | Event completeness audit |
 | **NFR-014** | Usability (enrollment & dashboard) | Sec 6.13, 28 | `dashboard`, `enrollment` | Admin/operator walkthrough |
-| **NFR-015** | Scalability at max expected operator count | Sec 23, 26.1 | `vision`, `enrollment` | `TC-22` scale benchmark |
-| **NFR-016** | Backup battery endurance & safe shutdown | Sec 12.3, 22 | `hardware`, `monitoring` | `TC-21` & weekend drain test |
+| **NFR-015** | Scalability at max expected operator count | Sec 23, 26.1 | `vision`, `enrollment` | `TEST-ACC-022` scale benchmark |
+| **NFR-016** | Backup battery endurance & safe shutdown | Sec 12.3, 22 | `hardware`, `monitoring` | `TEST-ACC-021` & weekend drain test |
 
 ---
 
