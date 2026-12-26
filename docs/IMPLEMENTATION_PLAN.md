@@ -2,8 +2,8 @@
 
 **Document ID:** `FG-PLAN-001`  
 **Project:** ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System  
-**Document Version:** `1.0.0`  
-**Creation Date:** `2026-12-25`  
+**Document Version:** `1.0.1`  
+**Creation Date:** `2026-12-26`  
 **Status:** Draft — Engineering Review Required  
 **Implementation Authorization:** **NOT GRANTED** (Documentation-only phase)  
 
@@ -15,10 +15,10 @@
 |---|---|
 | **Document ID** | `FG-PLAN-001` |
 | **Project Name** | ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System |
-| **Document Version** | `1.0.0` |
-| **Creation Date** | `2026-12-25` |
+| **Document Version** | `1.0.1` |
+| **Creation Date** | `2026-12-26` |
 | **Status** | Draft — Engineering Review Required |
-| **Source Documents** | [docs/PRD.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/PRD.md) (v1.1.0); [docs/SYSTEM_ARCHITECTURE.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/SYSTEM_ARCHITECTURE.md) (v1.1.0-provisional); [docs/TECHNICAL_SPECIFICATION.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/TECHNICAL_SPECIFICATION.md) (v1.0.0) |
+| **Source Documents** | [docs/PRD.md](PRD.md) (v1.2.0); [docs/SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.1-provisional); [docs/TECHNICAL_SPECIFICATION.md](TECHNICAL_SPECIFICATION.md) (v1.0.1); [docs/DECISIONS.md](DECISIONS.md) (v1.0.1) |
 | **Reviewers** | Principal Engineering Program Manager, Principal Software Architect, AI/ML Lead, Embedded/RPi Lead, Industrial Automation Lead, Cybersecurity Lead, QA Architect, Independent Adversarial Reviewer |
 | **Approval Status** | **Unapproved — Pending Engineering Review & Explicit Implementation Authorization** |
 
@@ -27,6 +27,7 @@
 | Version | Date | Author | Summary of Changes |
 |---|---|---|---|
 | `1.0.0` | `2026-12-25` | Senior Engineering Program-Management & Planning Team | Initial complete 19-phase dependency-aware Implementation Plan derived from PRD v1.1.0, System Architecture v1.1.0-provisional, and Technical Specification v1.0.0. |
+| `1.0.1` | `2026-12-26` | Principal Engineering Program Manager | Replaced `file:///` links with relative links; replaced legacy `DEC-*` references with canonical `FG-DEC-*` IDs; added SQLite `PRAGMA synchronous=FULL;` in `PH-06`; synchronized `SAFETY-001`–`SAFETY-015` references and `FR-024`–`FR-029` traceability. |
 
 ---
 
@@ -111,7 +112,7 @@ Minor alignment gaps exist between `PRD.md` v1.1.0 and `SYSTEM_ARCHITECTURE.md` 
 6. **Detailed Tasks:**
    - [ ] Inspect PRD, System Architecture, and Technical Specification completely.
    - [ ] Create requirement-to-module mapping (`OBJ-*`, `FR-*`, `NFR-*` -> `MOD-*`).
-   - [ ] Identify unresolved technical decisions (`DEC-001`–`DEC-025`: max operator capacity, camera model/mount, detector/recognizer/liveness models, $\tau_{sim}$, $\Delta_{margin}$, tracking tolerance, quality thresholds, auth timeout, auth TTL, controller model/protocol, `forklift_running` semantics, power-mgmt hardware, auto-restart behavior, admin auth, biometric retention, electric forklift interface).
+   - [ ] Identify unresolved technical decisions (`FG-DEC-012`–`FG-DEC-035` in `docs/DECISIONS.md`: max operator capacity, camera model/mount, detector/recognizer/liveness models, $\tau_{sim}$, $\Delta_{margin}$, tracking tolerance, quality thresholds, auth timeout, auth TTL, controller model/protocol, `forklift_running` semantics, power-mgmt hardware, auto-restart behavior, admin auth, biometric retention, electric forklift interface).
    - [ ] Record PRD-vs-Architecture alignment gaps (PRD updates needed for `forklift_running`, `track_id`, auto-restart, prod API disablement, electric forklift).
    - [ ] Confirm module boundaries, 4 development environments, prototype-vs-production boundaries, dev/test standards, biometric privacy rules, 20 safety invariants, acceptance-test ownership, and blocker register.
 7. **Module Ownership:** All modules (`MOD-*` mapped).
@@ -121,7 +122,7 @@ Minor alignment gaps exist between `PRD.md` v1.1.0 and `SYSTEM_ARCHITECTURE.md` 
 11. **Unit Tests:** N/A (Documentation/verification phase).
 12. **Integration Tests:** N/A.
 13. **Security & Safety Checks:** Verify all 20 safety invariants and biometric privacy rules are explicitly baselined.
-14. **Acceptance Criteria:** Source documents inspected; conflicts & `DEC-001`–`DEC-025` recorded; no safety-critical assumption silently resolved.
+14. **Acceptance Criteria:** Source documents inspected; conflicts & `FG-DEC-012`–`FG-DEC-035` recorded; no safety-critical assumption silently resolved.
 15. **Exit Gate:** **Gate A — Documentation and Requirements Readiness**.
 16. **Failure Conditions:** Unresolved contradiction blocking prototype start; missing safety invariant.
 17. **Rollback / Recovery:** Hold implementation (`BLOCKED`) until Product Owner / Architect resolves contradiction.
@@ -224,7 +225,7 @@ Minor alignment gaps exist between `PRD.md` v1.1.0 and `SYSTEM_ARCHITECTURE.md` 
 14. **Acceptance Criteria:** Reliably detects and maintains the same `track_id` across valid frames; rejects multi-face and face-swap sequences.
 15. **Exit Gate:** Partial **Gate C**.
 16. **Failure Conditions:** Quality assessment placed before detection; track swap not invalidating evidence.
-17. **Rollback / Recovery:** Revert detector/tracker parameters to baseline; log `DEC-009` calibration gap.
+17. **Rollback / Recovery:** Revert detector/tracker parameters to baseline; log `FG-DEC-015` calibration gap.
 18. **Estimated Effort:** `TBD — estimate after resource and hardware assessment`.
 
 ---
@@ -260,7 +261,7 @@ Minor alignment gaps exist between `PRD.md` v1.1.0 and `SYSTEM_ARCHITECTURE.md` 
 4. **Why Necessary:** Recognition and matching cannot be meaningfully tested without enrolled templates and local persistence.
 5. **Prerequisites:** `PH-02`, `PH-05`.
 6. **Detailed Tasks:**
-   - [ ] Implement SQLite schema (`operators`, `face_templates`, `authentication_events`, `system_events`, `admin_users`, `schema_migrations`) with WAL mode, `PRAGMA foreign_keys=ON`, and startup `PRAGMA integrity_check`.
+   - [ ] Implement SQLite schema (`operators`, `face_templates`, `authentication_events`, `system_events`, `admin_users`, `schema_migrations`) with WAL mode (`PRAGMA journal_mode=WAL;`), `PRAGMA synchronous=FULL;` on every SQLite connection, `PRAGMA foreign_keys=ON`, and startup `PRAGMA integrity_check`.
    - [ ] Implement `MOD-REPO` & `MOD-ENR`: permanent non-reusable `operator_id` (no 4-operator limit; 4 is only an example), enrollment sessions, multi-sample quality-gated capture, embedding storage with `model_version` & `preprocessing_version`, duplicate check, completion, cancellation, re-enrollment, deactivation, reactivation, removal (purging `face_templates`), and model-version mismatch flagging.
 7. **Module Ownership:** `MOD-ENR`, `MOD-REPO`, `database/`.
 8. **Agent Ownership:** Primary: `Agent 2` (`MOD-ENR`), `Agent 5` (`database/`, `MOD-REPO`); Supporting: `Agent 7`; Reviewer: `Independent Adversarial Reviewer`.
@@ -297,7 +298,7 @@ Minor alignment gaps exist between `PRD.md` v1.1.0 and `SYSTEM_ARCHITECTURE.md` 
 14. **Acceptance Criteria:** Reproducible identity evidence; unknown, inactive, and ambiguous matches reliably rejected.
 15. **Exit Gate:** Partial **Gate C**.
 16. **Failure Conditions:** Filtering out `Inactive` operators before matching; claiming production security from a 4-person dataset alone.
-17. **Rollback / Recovery:** Revert model/threshold config; mark `DEC-005`/`DEC-007` open.
+17. **Rollback / Recovery:** Revert model/threshold config; mark `FG-DEC-013`/`FG-DEC-017` open.
 18. **Estimated Effort:** `TBD — estimate after resource and hardware assessment`.
 
 ---
@@ -322,7 +323,7 @@ Minor alignment gaps exist between `PRD.md` v1.1.0 and `SYSTEM_ARCHITECTURE.md` 
 14. **Acceptance Criteria:** Liveness rejects tested spoofs and rejects any track/session mismatch.
 15. **Exit Gate:** **Gate C — AI Pipeline Readiness** (completes `PH-04`–`PH-08`).
 16. **Failure Conditions:** Blink-only liveness; mismatched track/frame evaluation; unvalidated spoof acceptance.
-17. **Rollback / Recovery:** Hold Gate C (`NO-GO`); evaluate alternative anti-spoofing model (`DEC-006`).
+17. **Rollback / Recovery:** Hold Gate C (`NO-GO`); evaluate alternative anti-spoofing model (`FG-DEC-014`).
 18. **Estimated Effort:** `TBD — estimate after resource and hardware assessment`.
 
 ---
@@ -468,7 +469,7 @@ Minor alignment gaps exist between `PRD.md` v1.1.0 and `SYSTEM_ARCHITECTURE.md` 
 14. **Acceptance Criteria:** All required models run reliably on RPi 5 within agreed/documented thermal and latency bounds, or approved model adjustments recorded.
 15. **Exit Gate:** Pre-service-deployment RPi benchmark sign-off.
 16. **Failure Conditions:** Severe thermal throttling, OOM, or unacceptable latency on ARM64.
-17. **Rollback / Recovery:** Switch inference runtime/model candidate (`DEC-004`–`006`, `DEC-024`) and re-benchmark.
+17. **Rollback / Recovery:** Switch inference runtime/model candidate (`FG-DEC-012`–`014`, `FG-DEC-019`) and re-benchmark.
 18. **Estimated Effort:** `TBD — estimate after resource and hardware assessment`.
 
 ---
@@ -529,7 +530,7 @@ Minor alignment gaps exist between `PRD.md` v1.1.0 and `SYSTEM_ARCHITECTURE.md` 
 4. **Why Necessary:** Physical vehicle modification without OEM and qualified engineering sign-off is unsafe and prohibited.
 5. **Prerequisites:** Gate G (`PH-16`), OEM interface docs, qualified electrical/safety/cyber/privacy reviews.
 6. **Detailed Tasks:**
-   - [ ] Review exact forklift model & OEM docs; confirm **electric vs. IC forklift** start-permission architecture (`DEC-017`).
+   - [ ] Review exact forklift model & OEM docs; confirm **electric vs. IC forklift** start-permission architecture (`FG-DEC-029`).
    - [ ] Confirm isolated `forklift_running` tap, OEM interlocks in circuit, parallel supervisor override design, failure/power-loss/restart behavior, vehicle test conditions, integration procedure, and **rollback/removal procedure**.
    - [ ] Obtain formal written sign-offs from OEM, Electrical Engineer, Industrial Safety Engineer, and Cybersecurity/Privacy leads.
 7. **Module Ownership:** Integration & Safety Governance Package.
@@ -699,7 +700,7 @@ Every phase MUST preserve all **20** invariants, verified by a mandatory safety 
 16. Raspberry Pi GPIO must never directly switch high-current vehicle circuits.
 17. All OEM safety interlocks remain in the circuit.
 18. Supervisor override is parallel with the controller only.
-19. Electric forklift architecture remains a separate open design question (`DEC-017`).
+19. Electric forklift architecture remains a separate open design question (`FG-DEC-029`).
 20. No actual vehicle integration without formal approvals (`Gate H`).
 
 ---
@@ -736,7 +737,7 @@ Every phase MUST preserve all **20** invariants, verified by a mandatory safety 
 ## SECTION 15 — Bug, Blocker and Change Management
 
 - **Bugs:** Assign unique `BUG-xxx` ID, severity, affected module, reproduction steps, owner; require a regression test and verified fix before closing.
-- **Blockers:** Record `BLK-xxx`, affected phases, required decision/resource (`DEC-*`), responsible role, and resolution criteria; transition blocked phase to `BLOCKED`.
+- **Blockers:** Record `BLK-xxx`, affected phases, required decision/resource (`FG-DEC-*`), responsible role, and resolution criteria; transition blocked phase to `BLOCKED`.
 - **Architecture Changes:** Trace to source requirement, assess affected modules/docs and safety impact, obtain `Agent 0` + `Independent Adversarial Reviewer` sign-off, and update traceability.
 - **Scope Changes:** No silent feature additions; require product justification, scope/technical/safety impact, and formal approval.
 
@@ -779,7 +780,7 @@ Every phase MUST preserve all **20** invariants, verified by a mandatory safety 
 | `PRSK-12` | Controller expiry failure | Low–Med | Critical | High | `PH-10`, `16` | Independent controller hardware timer | `FT-11`, `PH-16` | Agent 6 |
 | `PRSK-13` | Running-state input failure | Low–Med | High | High | `PH-10`, `16`–`18` | `RUNNING_STATE_UNKNOWN` blocks new start | `FT-10` | Agent 6 |
 | `PRSK-14` | Power-mgmt restart failure | Low–Med | High | High | `PH-15`–`16` | Hardware-driven restart independent of app | `FT-12`, `IT-09` | Agent 6 |
-| `PRSK-15` | Electric forklift incompatibility | Medium | High | High | `PH-17`–`18` | Separate `DEC-017` OEM interface study | Phase 17 OEM review | Agent 6 / 0 |
+| `PRSK-15` | Electric forklift incompatibility | Medium | High | High | `PH-17`–`18` | Separate `FG-DEC-029` OEM interface study | Phase 17 OEM review | Agent 6 / 0 |
 | `PRSK-16` | Unsafe override behavior | Low–Med | Critical | High | `PH-16`–`18` | Parallel-only key switch; OEM interlocks intact | `TC-20` & schematic review | Agent 6 / Safety |
 | `PRSK-17` | OEM integration delays | High | High | High | `PH-17`–`18` | Early Phase 0/17 OEM engagement; stop at Bench if unapproved | Gate H tracking | Agent 0 |
 | `PRSK-18` | Biometric privacy issues | Low–Med | Critical | High | `PH-06`, `12`, `17` | Local-only, consent, purge on delete, no Git PII | `PH-12` privacy audit | Agent 5 |
@@ -832,6 +833,4 @@ Every phase MUST preserve all **20** invariants, verified by a mandatory safety 
 | `FR-022` | Backup Battery & Safe Shutdown | `MOD-PWR` | `PH-15`, `PH-16` | `UT-PWR-01`, `IT-09`, `FT-12`–`13` | Gate F, G |
 | `FR-023` | Max Ignition Wait (`TBD`) | `MOD-SESS` | `PH-09` | `UT-SESS-01`, `TC-04`, `TC-06` | Gate D |
 | `NFR-001`–`016` | Perf, Security, Privacy, Scale, Power | Cross-cutting | `PH-07`, `12`–`16` | `ST-*`, `FT-*`, RPi Benchmarks | Gate E, F, G |
-| *(Arch Gap)* | `MOD-TRK` same-track binding | `MOD-TRK`, `MOD-LIV` | `PH-04`, `PH-08`, `PH-09` | `UT-TRK-01`, `IT-03` | Gate C, D |
-| *(Arch Gap)* | `forklift_running` 5-state model | `MOD-HAL`, `MOD-AUTH` | `PH-10`, `PH-16`–`PH-18` | `UT-RUN-01`, `IT-05`, `FT-10` | Gate G, H, I |
-| *(Arch Gap)* | `vehicle_prod` API restriction | `API` | `PH-11`, `PH-12`, `PH-15` | `UT-API-01`, `IT-08`, `ST-12` | Gate E, F |
+| `FR-024`–`FR-029` | `MOD-TRK`, `MOD-HAL`, `MOD-PWR`, `API` | `Sec 5.3`, `6.2`–`6.5`, `7`, `8` | `PH-04`, `08`–`11`, `15`–`18` | `UT-TRK-01`, `IT-03/05/08/09`, `ST-12`, `FT-10`–`13` | Gate C, D, E, F, G, H, I |
