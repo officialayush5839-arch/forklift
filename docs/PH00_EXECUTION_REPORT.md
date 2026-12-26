@@ -1,158 +1,130 @@
-# PH-00 Execution Report — Governance and Baseline Review
+# PH-00 Execution Report — Governance, Documentation Finalization & Gate A Readiness
 
-**Scope:** PH-00 documentation, governance, traceability, repository readiness, and Gate A preparation only. No application code or hardware work was performed.
+**Scope:** PH-00 documentation, governance, safety baseline, decision register, traceability, approval preparation, repository hygiene, and independent auditing ONLY. Zero application source code, zero `pytest` execution, and zero hardware/vehicle work were performed.
 
-## Baseline inventory
+---
 
-At PH-00 execution start, branch was master, HEAD was e68c808 (Update README.md), and the worktree already contained uncommitted changes from the preceding user-authorized cleanup. The existing state was preserved. The three audit reports requested at their old paths were present under docs/audits; they were relocated, not missing. graphify-out tracking removal was staged and the directory ignored locally.
+## 1. Initial Repository State & Baseline Reconciliation
 
-Current governing baseline: PRD 1.2.1; Architecture 1.1.4-provisional; Technical Specification 1.0.4; Implementation Plan 1.0.4; Testing and Validation 1.0.5; Decisions 1.0.6; AGENTS 1.0.5. All remain draft/provisional or otherwise unapproved.
+- **Git Branch & HEAD:** `master` at `a0a1095de9f0b31168f17bee9fdfc67f8d360763` (`Update README.md`), clean working tree at pass start.
+- **Pre-existing Artifacts Preserved:** All prior PH-00 commits (`0faa26b` through `a0a1095`), including `docs/audits/*` and the approval governance suite (`MASTER_APPROVAL_REGISTER.md`, `GATE_A_APPROVAL_PACKAGE.md`, `PHASE_AUTHORIZATION_REGISTER.md`, `APPROVAL_WORKFLOW.md`, `APPROVAL_REGISTER_AUDIT.md`, `APPROVAL_REGISTER_CHANGELOG.md`), were preserved intact.
 
-## Governing document review
+### Verified Governing Document Versions (vs. Previously Reported Baseline)
 
-| Document | Version | Review Status | Reviewer Role | Findings | Required Action |
-|---|---:|---|---|---|---|
-| AGENTS.md | 1.0.5 | REVIEWED — FINDINGS OPEN | Governance review | Human-only approval rule present; reviewer qualifications unverified. | Confirm authorized roles and record sign-off. |
-| README.md | N/A | REVIEWED — NO FINDINGS | Repository/documentation review | Current status, tree, versions, and no-license statement align. | None for PH-00. |
-| .gitignore | N/A | REVIEWED — NO FINDINGS | Repository/configuration review | Environments, caches, DBs, biometric data, secrets, and graphify-out excluded. | None for PH-00. |
-| docs/PRD.md | 1.2.1 | REVIEWED — NO FINDINGS | Product/requirements review | Scope and requirements present; MED-002 cross-reference verified. | Human product/safety approval pending. |
-| docs/SYSTEM_ARCHITECTURE.md | 1.1.4-provisional | REVIEWED — NO FINDINGS | Architecture/safety review | MED-001 parity verified; stale safety count corrected to 15. | Human architecture/safety/OEM review pending. |
-| docs/TECHNICAL_SPECIFICATION.md | 1.0.4 | REVIEWED — NO FINDINGS | Software/AI/embedded review | Source versions synchronized; implementation remains absent. | Specialist approval pending. |
-| docs/IMPLEMENTATION_PLAN.md | 1.0.4 | REVIEWED — FINDINGS OPEN | Integration/phase-gate review | PH-01 says decisions 001–011 approved; checklist also includes 027/036. | Human Gate A authority must clarify 027/036 disposition for PH-01. |
-| docs/TESTING_AND_VALIDATION.md | 1.0.5 | REVIEWED — NO FINDINGS | QA/verification review | Test-ID gaps defined; direct FR gaps linked; tests remain Not Run. | Human QA approval pending. |
-| docs/DECISIONS.md | 1.0.6 | REVIEWED — FINDINGS OPEN | Decision governance/specialist review | Decisions remain unapproved; Ayush/Vipul specialist authority not evidenced. | Confirm role authority and record genuine approvals. |
-| docs/audits/FINAL_DOCUMENTATION_AUDIT.md | Historical | REVIEWED — NO FINDINGS | Documentation audit review | Relocated historical report, not current approval. | Keep under docs/audits. |
-| docs/audits/POST_AUDIT_CORRECTION_REPORT.md | Historical | REVIEWED — NO FINDINGS | Documentation audit review | Relocated historical report, not current approval. | Keep under docs/audits. |
-| docs/audits/POST_CORRECTION_VERIFICATION_AUDIT.md | Historical | REVIEWED — NO FINDINGS | Independent verification review | Relocated historical report, not current approval. | Keep under docs/audits. 
-
-## Safety baseline review
-
-All 15 authoritative invariants were reviewed against architecture, technical specification, and planned tests. This establishes documentary traceability only; no software, bench, or vehicle behavior was executed or validated.
-
-| Safety ID | Safety Intent | Architecture | Technical | Test ID | Review Status | Evidence Required |
-|---|---|---|---|---|---|---|
-| SAFETY-001 | Controller gates new starts only; running forklift never interrupted. | Arch §12.4/§15.2 | Tech §6.2 | TEST-SAFE-001 | Documented; NOT RUN | Controller schematic and fault injection with vehicle running. |
-| SAFETY-002 | Controller independently enforces unused authorization expiry. | Arch §12.4/§15.2 | Tech §6.2 | TEST-SAFE-002 | Documented; NOT RUN | Independent controller timer specification and isolated bench proof. |
-| SAFETY-003 | Ignore new requests while isolated running-state input is RUNNING. | Arch §8.1/§15.2 | Tech §6.3 | TEST-SAFE-003 | Documented; NOT RUN | Isolated input design and simulated/bench transition logs. |
-| SAFETY-004 | Unknown/invalid running state never grants new authorization. | Arch §8.1/§15.2 | Tech §6.3 | TEST-SAFE-004 | Documented; NOT RUN | Signal-loss/invalid-state bench evidence. |
-| SAFETY-005 | Consumed authorization is not revoked in a way that interrupts running. | Arch §8.1/§12.4/§15.2 | Tech §5.10/§6.2 | TEST-SAFE-005 | Documented; NOT RUN | Post-consumption fault injection proving no revoke/shutdown path. |
-| SAFETY-006 | Critical pre-start failures fail closed for new starts. | Arch §8/§15.2/§21 | Tech §5.10/§10 | TEST-SAFE-006 | Documented; NOT RUN | Fault injection for camera, model, DB, auth, controller. |
-| SAFETY-007 | Recognition/liveness use same track and session; stale evidence invalidated. | Arch §6.3/§6.6/§15.2 | Tech §5.3/§5.7 | TEST-SAFE-007 | Documented; NOT RUN | Track swap/loss and cross-track rejection logs. |
-| SAFETY-008 | OEM safety interlocks remain intact and cannot be bypassed. | Arch §12.4/§15.2 | Tech §6.5 | TEST-SAFE-008 | Documented; NOT RUN | Approved schematic and interlock tests by OEM/safety authority. |
-| SAFETY-009 | RPi GPIO never directly switches high-current circuits. | Arch §12.4/§15.2 | Tech §6.2 | TEST-SAFE-009 | Documented; NOT RUN | Schematic/BOM review and electrical isolation evidence. |
-| SAFETY-010 | Vehicle production profile disables external auth-start API. | Arch §11.1/§15.2 | Tech §8 | TEST-SAFE-010 | Documented; NOT RUN | Vehicle-profile route exposure test. |
-| SAFETY-011 | Emergency override is parallel-only and preserves OEM interlocks. | Arch §7/§12.4/§15.2 | Tech §6.5 | TEST-SAFE-011 | Documented; NOT RUN | Approved wiring schematic, key custody SOP, bench interlock test. |
-| SAFETY-012 | Safe shutdown/restart does not reuse stale authorization or interrupt running. | Arch §12.3/§15.3/§17 | Tech §7 | TEST-SAFE-012 | Documented; NOT RUN | Isolated power-cycle/auto-restart bench evidence. |
-| SAFETY-013 | No vehicle modification/testing before formal Gate H approvals. | Arch §15.2/§17 | Tech §6/§18 | TEST-SAFE-013 | Documented; NOT RUN | Signed OEM/electrical/safety dossier and controlled procedure. |
-| SAFETY-014 | Never claim test/metric/hardware validation without evidence. | Arch §26/§31 | Tech §20–23 | TEST-SAFE-014 | Documented; NOT RUN | Retained execution records and independent evidence review. |
-| SAFETY-015 | Stop work and raise blocker on potentially unsafe design. | Arch §15.2/§15.3 | Tech §18/§28 | TEST-SAFE-015 | Documented; NOT RUN | Documented stop-work and blocker handling evidence. |
-
-**SAF-REV-01 — resolved:** Architecture Section 31 said 11 safety invariants and the Implementation Plan said 20. Both counts were corrected to 15, matching AGENTS.md and T&V Section 10. No safety rule wording changed.
-
-## Decision register review
-
-The register contains 36 FG-DEC decisions and 10 FG-SAFE records. FG-DEC status counts: 12 UNDER REVIEW, 4 PROPOSED, 14 OPEN, 1 DEFERRED, 5 BLOCKED, 0 APPROVED. FG-SAFE counts: 4 UNDER REVIEW, 5 BLOCKED, 1 OPEN, 0 APPROVED.
-
-| Decision | Current status | PH-00 review result |
-|---|---|---|
-| FG-DEC-001 | UNDER REVIEW | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-002 | UNDER REVIEW | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-003 | UNDER REVIEW | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-004 | UNDER REVIEW | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-005 | UNDER REVIEW | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-006 | UNDER REVIEW | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-007 | UNDER REVIEW | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-008 | UNDER REVIEW | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-009 | UNDER REVIEW | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-010 | UNDER REVIEW | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-011 | UNDER REVIEW | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-012 | PROPOSED | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-013 | PROPOSED | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-014 | OPEN | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-015 | OPEN | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-016 | OPEN | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-017 | OPEN | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-018 | OPEN | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-019 | OPEN | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-020 | OPEN | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-021 | OPEN | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-022 | BLOCKED | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-023 | BLOCKED | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-024 | OPEN | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-025 | PROPOSED | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-026 | OPEN | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-027 | OPEN | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-028 | OPEN | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-029 | BLOCKED | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-030 | BLOCKED | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-031 | DEFERRED | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-032 | PROPOSED | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-033 | OPEN | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-034 | OPEN | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-035 | UNDER REVIEW | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-| FG-DEC-036 | BLOCKED | Register scope, dependencies, evidence and phase references reviewed; no approval recorded. |
-
-| Safety decision | Current status | PH-00 review result |
-|---|---|---|
-| FG-SAFE-001 | UNDER REVIEW | Hazard, safeguard, evidence, TEST-SAFE mapping reviewed; no approval recorded. |
-| FG-SAFE-002 | BLOCKED | Hazard, safeguard, evidence, TEST-SAFE mapping reviewed; no approval recorded. |
-| FG-SAFE-003 | BLOCKED | Hazard, safeguard, evidence, TEST-SAFE mapping reviewed; no approval recorded. |
-| FG-SAFE-004 | UNDER REVIEW | Hazard, safeguard, evidence, TEST-SAFE mapping reviewed; no approval recorded. |
-| FG-SAFE-005 | BLOCKED | Hazard, safeguard, evidence, TEST-SAFE mapping reviewed; no approval recorded. |
-| FG-SAFE-006 | BLOCKED | Hazard, safeguard, evidence, TEST-SAFE mapping reviewed; no approval recorded. |
-| FG-SAFE-007 | UNDER REVIEW | Hazard, safeguard, evidence, TEST-SAFE mapping reviewed; no approval recorded. |
-| FG-SAFE-008 | BLOCKED | Hazard, safeguard, evidence, TEST-SAFE mapping reviewed; no approval recorded. |
-| FG-SAFE-009 | OPEN | Hazard, safeguard, evidence, TEST-SAFE mapping reviewed; no approval recorded. |
-| FG-SAFE-010 | UNDER REVIEW | Hazard, safeguard, evidence, TEST-SAFE mapping reviewed; no approval recorded. |
-
-**DEC-REV-01 — resolved:** Decisions.md approval wording previously named Agent 0/Agent 8 as approvers, conflicting with the human-only rule. It now states AI agents may review/recommend and only named, appropriately authorized humans may approve. The decision-record description now distinguishes full records from compact summary tables.
-
-## Requirement and test traceability
-
-- OBJ-01–06, FR-001–029, NFR-001–016, and OQ-01–19 are defined in PRD 1.2.1. Architecture and technical specification include their documented product/functional traceability. Open questions remain open.
-- T&V now directly links all FR-001–029 in its requirements traceability rows. NFR test coverage is grouped in REQ-OPS-001; metrics remain TBD.
-- Current unique TEST identifiers in repository documentation and resolved in T&V: **137**. Unresolved identifiers: **0**. This includes the exact identifiers found across repository documents. The older audit’s 136 count omitted one current exact identifier.
-- TEST-SAFE-001–015 are specifications only. pytest was not run: **NOT EXECUTED — APPLICATION IMPLEMENTATION HAS NOT STARTED**.
-
-**TRACE-REV-01 — resolved:** Defined PH-01/02 unit test IDs, AUTH cases 001–011, six phase-specific integration cases, corrected an invalid enrollment unit ID, and renamed three report artifacts that had TEST-ACC labels but were not test cases.
-
-## Phase dependency verification
-
-| Phase | Environment | Dependency / gate | PH-00 result |
+| Document | Previously Reported | Verified Repository Version | Status |
 |---|---|---|---|
-| PH-00 | Governance | Requirements, documents, decisions, review package; Gate A exit | Prepared; human approval pending |
-| PH-01 | Env A laptop | Gate A GO and signed checklist | Blocked pending Gate A |
-| PH-02 | Env A laptop | PH-01 | Sequential; no code exists |
-| PH-03 | Env A laptop | PH-02; Gate B | Sequential; simulator/HAL boundary documented |
-| PH-04 | Env A laptop | PH-03 | Sequential |
-| PH-05 | Env A laptop | PH-04 | Sequential |
-| PH-06 | Env A laptop | PH-05 | Sequential |
-| PH-07 | Env A laptop | PH-06 | Sequential |
-| PH-08 | Env A laptop | PH-07; Gate C | Sequential |
-| PH-09 | Env A laptop | PH-08; Gate D | Sequential |
-| PH-10 | Env A laptop | PH-09; software simulator | Sequential; no physical controller work |
-| PH-11 | Env A laptop | PH-10 | Sequential |
-| PH-12 | Env A laptop | PH-11 | Sequential |
-| PH-13 | Env A laptop | PH-12; Gate E | Sequential |
-| PH-14 | Env B RPi 5 | PH-13/Gate E; benchmarks | Later hardware phase |
-| PH-15 | Env B RPi 5 | PH-14; Gate F; FG-DEC-024 resolution | BLOCKED by open power-management decision |
-| PH-16 | Env C isolated bench | PH-15/Gate F; Gate G; controller/electrical evidence | BLOCKED by FG-DEC-022/023/028 dependencies |
-| PH-17 | Env D vehicle readiness | PH-16/Gate G; Gate H; OEM/electrical/safety approvals | BLOCKED by FG-DEC-029/035 and formal approvals |
-| PH-18 | Env D controlled validation | PH-17; Gate I | BLOCKED until Gate H and procedure |
+| `AGENTS.md` | `1.0.2` | **`1.0.5`** | Draft — Engineering Review Required |
+| `docs/PRD.md` | `1.2.1` | **`1.2.1`** | Draft — Unapproved |
+| `docs/SYSTEM_ARCHITECTURE.md` | `1.1.3-provisional` | **`1.1.4-provisional`** | Provisional — Unapproved |
+| `docs/TECHNICAL_SPECIFICATION.md` | `1.0.3` | **`1.0.4`** | Draft — Unapproved |
+| `docs/IMPLEMENTATION_PLAN.md` | `1.0.3` | **`1.0.4`** | Draft — Unapproved |
+| `docs/TESTING_AND_VALIDATION.md` | `1.0.3` | **`1.0.5`** | Draft — Unapproved |
+| `docs/DECISIONS.md` | `1.0.3` | **`1.0.6`** | Draft — Unapproved |
 
-Later hardware/OEM decisions remain isolated from laptop-only phases. No real forklift connection or use is authorized by this report.
+---
 
-**GATE-REV-01 — open:** PH-01 text explicitly requires FG-DEC-001–011 to be approved, while the 20-row Gate A checklist also includes FG-DEC-027 and FG-DEC-036. Human Gate A authority must clarify whether those rows require approval for PH-01 or documented review with their existing OPEN status. No interpretation was selected.
+## 2. Specialist Agent Execution Summary (`AGENT-01`–`AGENT-13`)
 
-## Repository governance verification
+| Agent | Role | Assigned Workstream(s) | Result | Key Findings |
+|---|---|---|---|---|
+| `AGENT-01` | Principal Systems Architect | Workstreams A, C, E, G | `COMPLETE` | Architecture (`v1.1.4-provisional`) aligns with PRD (`v1.2.1`) and Tech Spec (`v1.0.4`); `GATE-REV-01` discrepancy preserved for human disposition. |
+| `AGENT-02` | Functional Safety Engineer | Workstreams B, C, E | `COMPLETE` | All 15 `SAFETY-001`–`015` invariants verified intact across docs and linked to `TEST-SAFE-001`–`015` (all `NOT RUN`). |
+| `AGENT-03` | Embedded Systems Engineer | Workstreams C, G | `COMPLETE` | `Env B` (`PH-14`–`15`) isolated from `Env A`; `FG-DEC-024` (`OPEN`) gates `PH-15`/Gate F. |
+| `AGENT-04` | Electrical & Hardware Integration Reviewer | Workstreams C, G | `COMPLETE` | `FG-DEC-022`, `023`, `028`, `029`, `035` remain `BLOCKED` for `Env C`/`Env D`; zero fabricated electrical/pinout/timing values. |
+| `AGENT-05` | Product & Requirements Engineer | Workstream A | `COMPLETE` | `OBJ-01`–`06`, `FR-001`–`029`, `NFR-001`–`016`, `OQ-01`–`019` reconciled; `OQ-01`–`19` remain open as expected. |
+| `AGENT-06` | QA & Verification Lead | Workstreams E, F | `COMPLETE` | `137` exact `TEST-*` IDs and `11` wildcard category patterns verified in `TESTING_AND_VALIDATION.md`; `0` executed tests. |
+| `AGENT-07` | Cybersecurity & Privacy Reviewer | Workstream C | `COMPLETE` | `FG-DEC-026` (`OPEN`) and `FG-DEC-027` (`OPEN`) documented; `vehicle_prod` API restriction (`SAFETY-010`) intact. |
+| `AGENT-08` | Documentation & Configuration Manager | Workstreams A, D, E | `COMPLETE` | Updated `PH00_EXECUTION_REPORT.md`, `PH00_CHANGE_REGISTER.md`, `PH00_FINAL_VERIFICATION.md`; 0 broken links. |
+| `AGENT-09` | Repository & Build Governance Engineer | Workstream H | `COMPLETE` | `.gitignore` verified; 0 secrets, 0 `.py` files, 0 fabricated `LICENSE` files; `README.md` links verified. |
+| `AGENT-10` | Traceability & Test Governance Engineer | Workstreams D, F | `COMPLETE` | `MASTER_APPROVAL_REGISTER.md` empirically verified (`87` rows, 7 exact columns, `0` `APPROVED`, 0 duplicates). |
+| `AGENT-11` | Hardware / OEM Dependency Reviewer | Workstreams C, G | `COMPLETE` | OEM/hardware dependencies isolated to `PH-16`–`18`; zero unauthorized vehicle readiness. |
+| `AGENT-12` | Independent Adversarial Auditor | Independent Audit (Sec 15) | `COMPLETE` | Audited final files, `GATE-REV-01`/`02`, safety rules, and automated checks in [PH00_INDEPENDENT_AUDIT.md](PH00_INDEPENDENT_AUDIT.md). |
+| `AGENT-13` | Final Release & Gate A Readiness Auditor | Gate A / PH-00 Exit Audit (Sec 15) | `COMPLETE` | Evaluated `PH00-EXIT-01`–`17`; confirmed `GATE A PENDING HUMAN APPROVAL` and `PH-01` `NOT AUTHORIZED`. |
 
-- .gitignore covers environments, caches/build outputs, SQLite files/WAL/SHM, biometric images/templates/embeddings, secrets, and graphify-out.
-- No .env.example, LICENSE, Python source, or executable test files exist. README does not grant reuse rights and says implementation/tests are not started.
-- No actual local paths/usernames or tracked biometric data were found. graphify-out tracking removal is present; no history rewrite occurred.
-- No dependency installation, application scaffolding, hardware modification, or vehicle connection occurred.
+---
 
-## Findings and status
+## 3. Workstream Results & Key Governance Findings
 
-Resolved: stale safety counts; test-ID gaps; stale current-version references; approval-authority wording conflict; direct FR traceability gaps. Open: human authority/qualification confirmation, actual human sign-offs, Gate A disposition of FG-DEC-027/036 for PH-01, and formal Gate A GO/NO-GO.
+### 3.1 `GATE-REV-01` — Gate A Document Discrepancy (`FG-DEC-001`–`011` vs. `FG-DEC-027` & `FG-DEC-036`)
+- **Observed Discrepancy:**
+  - [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) (`PH-01` Prerequisites, line 143 & Gate A table, line 663) specifies `FG-DEC-001`–`011` transitioned to `APPROVED`.
+  - [DECISIONS.md](DECISIONS.md) Section 13 (20-row Gate A checklist: `GA-01`–`GA-20`) includes the 7 governing documents, `FG-DEC-001`–`011`, **plus** `FG-DEC-027` (`GA-19`, status `OPEN`) and `FG-DEC-036` (`GA-20`, status `OPEN`).
+- **Dependency Mapping:**
+  - `FG-DEC-027` (Operator Consent, Raw Image & Log Retention Policy): Affects `PH-06` (Enrollment), `PH-12` (Security/Privacy Hardening), and requires full legal review before `PH-17`. `DECISIONS.md` Sec 13 notes initial prototype direction (`consent_recorded == 1`, template purge on delete) for Gate A.
+  - `FG-DEC-036` (Repository Software License): Affects `PH-00 / Pre-Release` (`LOW-002`); no `LICENSE` file exists yet, leaving distribution/reuse terms unresolved.
+- **Disposition:** Decision statuses were **not** altered (`FG-DEC-027` and `FG-DEC-036` remain `OPEN` / `PENDING`). Because the governing documents do not unambiguously state whether `FG-DEC-027` and `FG-DEC-036` must be `APPROVED` prior to `PH-01` or may remain `OPEN` with documented Gate A review, this remains **PENDING** for authorized human Gate A disposition.
 
-**Readiness classification:** PH-00 CONDITIONALLY READY — FINDINGS OPEN. PH-01 is NOT authorized.
+### 3.2 `GATE-REV-02` — Role-to-Approver Responsibility Matrix
+`DECISIONS.md` Section 13 lists `Ayush; Vipul` across all 20 Gate A rows (`GA-01`–`GA-20`), but no specialist qualification or organizational authority evidence exists in the repository. Unsupported assignments are marked **`AUTHORITY NOT VERIFIED`**:
+
+| Approval Domain | Applicable Items | Named Person(s) in Docs | Authority Status | Independent / External Specialist Required |
+|---|---|---|---|---|
+| Governance / Project Owner | `AGENTS.md`, `IMPLEMENTATION_PLAN.md`, `GA-01`, `GA-05` | `Ayush; Vipul` | `AUTHORITY NOT VERIFIED` | Project Owner / Governance Authority |
+| Product Requirements | `PRD.md`, `FG-DEC-003`, `GA-02`, `GA-10` | `Ayush; Vipul` | `AUTHORITY NOT VERIFIED` | Product Owner |
+| Systems Architecture | `SYSTEM_ARCHITECTURE.md`, `DECISIONS.md`, `FG-DEC-001`–`011` | `Ayush; Vipul` | `AUTHORITY NOT VERIFIED` | Principal Systems Architect |
+| Functional Safety | `SAFETY-001`–`015`, `FG-SAFE-001`–`010`, `FG-DEC-006`–`008` | `Ayush; Vipul` | `AUTHORITY NOT VERIFIED` | **Independent Functional Safety Authority** |
+| Electrical / Hardware | `FG-DEC-006`, `007`, `011`, `022`–`024`, `028` | `Ayush; Vipul` (Gate A); Unassigned (later) | `AUTHORITY NOT VERIFIED` | **Qualified Electrical Engineer** |
+| Forklift OEM | `FG-DEC-022`, `023`, `028`, `029`, `035`, `PH-16`–`18` | Unassigned | `NOT ASSIGNED — HUMAN APPROVER REQUIRED` | **Authorized Forklift OEM Representative** |
+| AI / ML & Biometrics | `TECHNICAL_SPECIFICATION.md`, `FG-DEC-005`, `012`–`018` | `Ayush; Vipul` | `AUTHORITY NOT VERIFIED` | AI/ML Specialist Reviewer |
+| Cybersecurity | `FG-DEC-002`, `009`, `026`, `031` | `Ayush; Vipul` | `AUTHORITY NOT VERIFIED` | **Independent Cybersecurity Reviewer** |
+| Privacy & Data Governance | `FG-DEC-010`, `FG-DEC-027` | `Ayush; Vipul` | `AUTHORITY NOT VERIFIED` | **Privacy / Data Protection / Legal Authority** |
+| Legal / Licensing | `FG-DEC-036` | `Ayush; Vipul` | `AUTHORITY NOT VERIFIED` | **Legal / Institutional Authority** |
+| QA & Verification | `TESTING_AND_VALIDATION.md`, `GA-06` | `Ayush; Vipul` | `AUTHORITY NOT VERIFIED` | Independent QA / Verification Lead |
+
+### 3.3 Safety, Decisions, Traceability & Approval Register Summary
+- **Safety Baseline (`SAFETY-001`–`015`):** All 15 invariants verified intact, unambiguous, and mapped to `TEST-SAFE-001`–`015` (`NOT RUN`).
+- **Decision Disposition vs. Formal Human Approval (`FG-DEC-001`–`011`):** [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) (`PH-01` Prerequisites) lists *"FG-DEC-001–011 transitioned to APPROVED"* as a **future Gate A exit / `PH-01` entry prerequisite**, not as their current state. Currently, `FG-DEC-001`–`011` have a **decision disposition** of `UNDER REVIEW` in [DECISIONS.md](DECISIONS.md) and a **formal approval status** of `PENDING (UNDER REVIEW)` (`0` `APPROVED`) in [MASTER_APPROVAL_REGISTER.md](MASTER_APPROVAL_REGISTER.md).
+- **Decision Register Dispositions (`DECISIONS.md`):** `FG-DEC-001`–`036` (`36`): `12` `UNDER REVIEW`, `4` `PROPOSED`, `14` `OPEN` *(including `FG-DEC-027` and `FG-DEC-036`)*, `1` `DEFERRED` (`FG-DEC-030`), `5` `BLOCKED`, `0` `APPROVED`. `FG-SAFE-001`–`010` (`10`): `4` `UNDER REVIEW`, `5` `BLOCKED`, `1` `OPEN`, `0` `APPROVED`.
+- **Requirements & Test Traceability:** `OBJ-01`–`06` (`6`), `FR-001`–`029` (`29`), `NFR-001`–`016` (`16`), `OQ-01`–`019` (`19`) verified. `TESTING_AND_VALIDATION.md` defines **`137`** exact `TEST-*` identifiers and **`11`** wildcard category patterns (`TEST-ACC-*`, `TEST-AI-*`, `TEST-HW-*`, `TEST-INT-*`, `TEST-LIVE-*`, `TEST-PERF-*`, `TEST-REC-*`, `TEST-SAFE-*`, `TEST-SEC-*`, `TEST-SYS-*`, `TEST-UNIT-*`) — superseding the prompt's historical `136` / `13` count.
+- **Approval Register Non-Overlapping Reconciliation (`MASTER_APPROVAL_REGISTER.md` Sec 3 — `87` Total Records):**
+  - **By Primary Approval Status (`87` total, non-overlapping):** `53` `PENDING` (`7` governing docs + `18` `FG-DEC-*` incl. `PENDING (OPEN)` `027`/`036` + `4` `FG-SAFE-*` + `9` `SAFETY-*` + `15` `PH-00`–`14`) | `14` `OPEN` (`12` `FG-DEC-*` + `1` `FG-SAFE-009` + `1` `SAFETY-*`) | `19` `BLOCKED` (`5` `FG-DEC-*` + `5` `FG-SAFE-*` + `5` `SAFETY-*` + `4` `PH-15`–`18`) | `1` `DEFERRED` (`FG-DEC-030`) | **`0` `APPROVED`**.
+  - **By Named Human Approver (`87` total, non-overlapping):** `66` `NOT ASSIGNED — HUMAN APPROVER REQUIRED` | `21` `Ayush; Vipul` (`AUTHORITY NOT VERIFIED` for specialist domains: `20` Gate A rows + `1` `PH-00` closeout) | **`0` verified/authorized human approvers**.
+  - **Gate A Satisfaction (`20` rows `GA-01`–`GA-20`):** `20 / 20` documentary requirements prepared (`PH-00 DOCUMENTATION COMPLETE`), **`0 / 20` formal human approvals recorded** (`Satisfied by verified evidence` = `0 / 20`; `Awaiting human review` = `20 / 20`).
+
+---
+
+## 4. PH-00 Deliverables & Exit Criteria (`PH00-EXIT-01`–`17`)
+
+### Deliverables Created or Updated
+1. [PH00_EXECUTION_REPORT.md](PH00_EXECUTION_REPORT.md) *(Updated)*
+2. [GATE_A_APPROVAL_PACKAGE.md](GATE_A_APPROVAL_PACKAGE.md) *(Verified current)*
+3. [MASTER_APPROVAL_REGISTER.md](MASTER_APPROVAL_REGISTER.md) *(Verified current)*
+4. [PHASE_AUTHORIZATION_REGISTER.md](PHASE_AUTHORIZATION_REGISTER.md) *(Verified current)*
+5. [APPROVAL_WORKFLOW.md](APPROVAL_WORKFLOW.md) *(Verified current)*
+6. [PH00_CHANGE_REGISTER.md](PH00_CHANGE_REGISTER.md) *(Updated)*
+7. [PH00_FINAL_VERIFICATION.md](PH00_FINAL_VERIFICATION.md) *(Updated)*
+8. [PH00_INDEPENDENT_AUDIT.md](PH00_INDEPENDENT_AUDIT.md) *(Created)*
+
+### PH-00 Exit Criteria Evaluation
+
+| ID | Exit Criterion | Status | Evidence |
+|---|---|---|---|
+| `PH00-EXIT-01` | Complete repository inspection | `PASS` | Git `a0a1095`, 21 Markdown files, `0` `.py` files inspected. |
+| `PH00-EXIT-02` | Governing documents reviewed | `PASS` | All 7 governing docs + `README.md` + `docs/audits/*` reviewed. |
+| `PH00-EXIT-03` | Document versions reconciled | `PASS` | `AGENTS` `1.0.5`, `PRD` `1.2.1`, `ARCH` `1.1.4-provisional`, `TECH` `1.0.4`, `PLAN` `1.0.4`, `T&V` `1.0.5`, `DECISIONS` `1.0.6`. |
+| `PH00-EXIT-04` | All 15 safety rules verified | `PASS` | `SAFETY-001`–`015` verified intact and mapped to `TEST-SAFE-001`–`015`. |
+| `PH00-EXIT-05` | Decision register reviewed | `PASS` | All `36` `FG-DEC-*` and `10` `FG-SAFE-*` reviewed. |
+| `PH00-EXIT-06` | All unresolved decisions documented | `PASS` | All `OPEN`/`BLOCKED`/`DEFERRED` items documented with blockers/phases. |
+| `PH00-EXIT-07` | Requirements traceability verified | `PASS` | `OBJ-01`–`06`, `FR-001`–`029`, `NFR-001`–`016`, `OQ-01`–`019` traced. |
+| `PH00-EXIT-08` | Test ID traceability verified | `PASS` | `137` exact `TEST-*` IDs + `11` wildcards verified; `0` unresolved active refs. |
+| `PH00-EXIT-09` | Gate A package prepared | `PASS` | [GATE_A_APPROVAL_PACKAGE.md](GATE_A_APPROVAL_PACKAGE.md) (`20/20` rows `GA-01`–`GA-20`). |
+| `PH00-EXIT-10` | Master approval register completed | `PASS` | [MASTER_APPROVAL_REGISTER.md](MASTER_APPROVAL_REGISTER.md) (`87` rows, 7 cols, `0` `APPROVED`). |
+| `PH00-EXIT-11` | Approval workflow documented | `PASS` | [APPROVAL_WORKFLOW.md](APPROVAL_WORKFLOW.md) (9-step lifecycle + `APR-*` template). |
+| `PH00-EXIT-12` | Phase authorization register completed | `PASS` | [PHASE_AUTHORIZATION_REGISTER.md](PHASE_AUTHORIZATION_REGISTER.md) (`PH-00`–`PH-18` isolated). |
+| `PH00-EXIT-13` | Repository governance checks passed | `PASS` | `.gitignore`, 0 secrets, 0 broken links, 0 `.py` files, no `LICENSE` fabricated. |
+| `PH00-EXIT-14` | Independent adversarial audit completed | `PASS` | [PH00_INDEPENDENT_AUDIT.md](PH00_INDEPENDENT_AUDIT.md) (`AGENT-12`). |
+| `PH00-EXIT-15` | Final PH-00 verification completed | `PASS` | [PH00_FINAL_VERIFICATION.md](PH00_FINAL_VERIFICATION.md) (`AGENT-13` + `verify_ph00.py`). |
+| `PH00-EXIT-16` | Formal human approval requirements identified | `PASS` | `GATE-REV-01` and `GATE-REV-02` role-to-approver matrix documented. |
+| `PH00-EXIT-17` | Gate A GO decision genuinely recorded, if applicable | `PENDING HUMAN APPROVAL` | `0` human `APR-*` records exist; Gate A remains `PENDING HUMAN APPROVAL`. |
+
+---
+
+## 5. Final PH-00 & Phase Authorization State
+
+- **`PH-00 DOCUMENTATION COMPLETE`:** **YES**
+- **`PH-00 GOVERNANCE REVIEW COMPLETE`:** **YES** *(subject to human resolution of `GATE-REV-01` & `GATE-REV-02`)*
+- **`GATE A PENDING HUMAN APPROVAL`:** **YES** *(0 / 20 Gate A rows satisfied by human sign-off)*
+- **`GATE A APPROVED`:** **NO**
+- **`PH-01 AUTHORIZED`:** **NO**
+
+**Final Classification:** **OPTION B — `PH-00 COMPLETE — HUMAN APPROVAL PENDING`** *(with open human governance actions `GATE-REV-01` and `GATE-REV-02` clearly documented for Gate A reviewers)*.
