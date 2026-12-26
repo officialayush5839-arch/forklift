@@ -223,18 +223,19 @@ flowchart TB
 ### Existing Repository Files
 ```text
 forklift/
+├── .gitignore                       # Excludes venvs, SQLite DBs, biometrics, and secrets
 ├── AGENTS.md                        # Multi-agent engineering, safety, and execution governance
 ├── README.md                        # Project overview and navigation entry point
 └── docs/
-    ├── PRD.md                       # Product Requirements Document (v1.1.0)
-    ├── SYSTEM_ARCHITECTURE.md       # System Architecture Document (v1.1.0-provisional)
-    ├── TECHNICAL_SPECIFICATION.md   # Implementation-level Technical Specification (v1.0.0)
-    ├── IMPLEMENTATION_PLAN.md       # 19-phase execution roadmap (v1.0.0)
-    ├── TESTING_AND_VALIDATION.md    # Testing and validation strategy (v1.0.0)
-    └── DECISIONS.md                 # Architecture Decision Records & Decision Register (v1.0.0)
+    ├── PRD.md                       # Product Requirements Document (v1.2.0)
+    ├── SYSTEM_ARCHITECTURE.md       # System Architecture Document (v1.1.1-provisional)
+    ├── TECHNICAL_SPECIFICATION.md   # Implementation-level Technical Specification (v1.0.1)
+    ├── IMPLEMENTATION_PLAN.md       # 19-phase execution roadmap (v1.0.1)
+    ├── TESTING_AND_VALIDATION.md    # Testing and validation strategy (v1.0.1)
+    └── DECISIONS.md                 # Architecture Decision Records & Decision Register (v1.0.1)
 ```
 
-*(Planned directories such as `app/`, `models/`, `tests/`, `scripts/`, `data/`, and `deployment/` are defined in [SYSTEM_ARCHITECTURE.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/SYSTEM_ARCHITECTURE.md) Section 19 and have **not yet been created**.)*
+*(Planned directories such as `app/`, `models/`, `tests/`, `scripts/`, `data/`, and `deployment/` are defined in [SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) Section 19 and have **not yet been created**.)*
 
 ---
 
@@ -242,13 +243,13 @@ forklift/
 
 | Document | Purpose | Intended Reader |
 |---|---|---|
-| [docs/PRD.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/PRD.md) | Product requirements, functional/non-functional specs, and scope | Product, engineering, and safety |
-| [docs/SYSTEM_ARCHITECTURE.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/SYSTEM_ARCHITECTURE.md) | Component boundaries, state machine, hardware/safety architecture | Architects and developers |
-| [docs/TECHNICAL_SPECIFICATION.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/TECHNICAL_SPECIFICATION.md) | Module contracts, schemas, APIs, DB, error codes, and config | Developers and hardware engineers |
-| [docs/IMPLEMENTATION_PLAN.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/IMPLEMENTATION_PLAN.md) | 19-phase sequence, tasks, agent ownership, and exit gates | Project team and orchestrator |
-| [docs/TESTING_AND_VALIDATION.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/TESTING_AND_VALIDATION.md) | Testing levels, safety invariants, and acceptance gates | QA and verification reviewers |
-| [docs/DECISIONS.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/DECISIONS.md) | Established, proposed, open, and blocked engineering decisions | All engineering and safety roles |
-| [AGENTS.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/AGENTS.md) | Agent roles, module ownership, handoff format, and safety rules | Contributors and coding agents |
+| [docs/PRD.md](docs/PRD.md) | Product requirements, functional/non-functional specs, and scope | Product, engineering, and safety |
+| [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) | Component boundaries, state machine, hardware/safety architecture | Architects and developers |
+| [docs/TECHNICAL_SPECIFICATION.md](docs/TECHNICAL_SPECIFICATION.md) | Module contracts, schemas, APIs, DB, error codes, and config | Developers and hardware engineers |
+| [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | 19-phase sequence, tasks, agent ownership, and exit gates | Project team and orchestrator |
+| [docs/TESTING_AND_VALIDATION.md](docs/TESTING_AND_VALIDATION.md) | Testing levels, safety invariants, and acceptance gates | QA and verification reviewers |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Established, proposed, open, and blocked engineering decisions | All engineering and safety roles |
+| [AGENTS.md](AGENTS.md) | Agent roles, module ownership, handoff format, and safety rules | Contributors and coding agents |
 
 ---
 
@@ -275,10 +276,10 @@ cd forklift
 
 ## Section 11 — Development Workflow
 
-All contributors and coding agents MUST follow the 11-step workflow governed by [AGENTS.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/AGENTS.md):
-1. Read relevant sections of [docs/PRD.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/PRD.md), [docs/SYSTEM_ARCHITECTURE.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/SYSTEM_ARCHITECTURE.md), and [docs/TECHNICAL_SPECIFICATION.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/TECHNICAL_SPECIFICATION.md).
-2. Review [AGENTS.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/AGENTS.md) rules and safety invariants.
-3. Check applicable decisions in [docs/DECISIONS.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/DECISIONS.md).
+All contributors and coding agents MUST follow the 11-step workflow governed by [AGENTS.md](AGENTS.md):
+1. Read relevant sections of [docs/PRD.md](docs/PRD.md), [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md), and [docs/TECHNICAL_SPECIFICATION.md](docs/TECHNICAL_SPECIFICATION.md).
+2. Review [AGENTS.md](AGENTS.md) rules and safety invariants (`SAFETY-001`–`SAFETY-015`).
+3. Check applicable decisions in [docs/DECISIONS.md](docs/DECISIONS.md) (`FG-DEC-*`).
 4. Identify the active implementation phase (`PH-00`–`PH-18`) and assigned module.
 5. Respect module ownership boundaries and interface contracts (`IF-01`–`IF-14`).
 6. Implement only the assigned scope.
@@ -294,7 +295,7 @@ All contributors and coding agents MUST follow the 11-step workflow governed by 
 
 ## Section 12 — Testing and Validation
 
-ForkliftGuard's verification strategy is defined in [docs/TESTING_AND_VALIDATION.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/TESTING_AND_VALIDATION.md) and separates four validation tiers:
+ForkliftGuard's verification strategy is defined in [docs/TESTING_AND_VALIDATION.md](docs/TESTING_AND_VALIDATION.md) and separates four validation tiers:
 1. **Software & Unit/Integration Tests (`Env A`):** Unit contracts (`TEST-UNIT-*`), module integration (`TEST-INT-*`), computer vision detection/tracking/quality, recognition FAR/FRR/GAR calibration on extended impostor datasets, presentation-attack liveness (`TEST-LIVE-*`), 11-state FSM transitions (`TEST-AUTH-*`), API/RBAC/dashboard, SQLite WAL & recovery, offline operation, and software fault injection.
 2. **Simulated Hardware Tests (`Env A`):** Software ignition simulator (`SimulatorAdapter`) verifying `forklift_running` state transitions and fail-closed logic without physical hardware.
 3. **Raspberry Pi & Physical Bench Tests (`Env B` / `Env C`):** ARM64 runtime benchmarking (OpenCV DNN vs. ONNX Runtime, CPU/RAM/thermals), `systemd` crash recovery, power-management safe shutdown and hardware auto-restart, electrical isolation, and controller-enforced expiry.
@@ -323,7 +324,7 @@ ForkliftGuard is an additive authorization layer and must never interfere with t
 
 ## Section 14 — Security and Privacy
 
-- **Local Biometric Processing & Storage:** Facial embeddings are processed and stored strictly offline in SQLite (`face_templates`) with restricted OS file permissions and encryption-at-rest options (`FG-DEC-026`, open).
+- **Local Biometric Processing & Storage:** Facial embeddings are processed and stored strictly offline in SQLite (`PRAGMA journal_mode=WAL;`, `PRAGMA synchronous=FULL;`) with restricted OS file permissions and encryption-at-rest options (`FG-DEC-026`, open).
 - **Consent, Retention & Lifecycle:** Enrollment requires recorded consent; permanent `operator_id`s are never reused; deactivation blocks access (`OPERATOR_INACTIVE`); removal purges `face_templates`; raw camera frames are discarded by default (`FG-DEC-027`, open).
 - **Access Control & API Hardening:** Local admin RBAC (Argon2id/bcrypt), SHA-256 model integrity checks, secret-redacted audit/system logging, and `POST /api/authentication/start` disabled in `vehicle_prod` builds (`FG-DEC-009`).
 - *No legal compliance or security certification is claimed without formal assessment.*
@@ -332,7 +333,7 @@ ForkliftGuard is an additive authorization layer and must never interfere with t
 
 ## Section 15 — Limitations and Known Open Decisions
 
-Tracked in [docs/DECISIONS.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/DECISIONS.md) (no unresolved item is presented as completed):
+Tracked in [docs/DECISIONS.md](docs/DECISIONS.md) (no unresolved item is presented as completed):
 
 | Item | Status |
 |---|---|
@@ -354,7 +355,7 @@ Tracked in [docs/DECISIONS.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Deskt
 
 ## Section 16 — Project Roadmap
 
-The 19-phase execution sequence is defined in [docs/IMPLEMENTATION_PLAN.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/IMPLEMENTATION_PLAN.md). All implementation phases (`PH-00`–`PH-18`) are currently **`NOT_STARTED`**.
+The 19-phase execution sequence is defined in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md). All implementation phases (`PH-00`–`PH-18`) are currently **`NOT_STARTED`**.
 
 | Milestone | Mapped Phases | Gate | Status |
 |---|---|---|---|
@@ -380,12 +381,12 @@ flowchart LR
 
 ## Section 17 — Contribution and Agent Guidelines
 
-Contributors and AI coding agents must follow [AGENTS.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/AGENTS.md):
+Contributors and AI coding agents must follow [AGENTS.md](AGENTS.md):
 - Respect assigned module ownership and avoid overlapping edits.
 - Preserve existing interfaces (`IF-01`–`IF-14`) unless changes are reviewed and approved.
 - Write unit, negative, and safety tests for all behavior changes; document actual test evidence.
 - Never weaken safety invariants or add unjustified dependencies.
-- Update [docs/DECISIONS.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/DECISIONS.md) when architectural choices change.
+- Update [docs/DECISIONS.md](docs/DECISIONS.md) when architectural choices change.
 - Escalate safety-critical uncertainties immediately and never claim completion without exit-gate evidence.
 
 ---
