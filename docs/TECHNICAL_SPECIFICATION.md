@@ -2,7 +2,7 @@
 
 **Document ID:** `FG-TECH-001`  
 **Project:** ForkliftGuard — AI-Based Forklift Operator Authentication and Ignition Authorization System  
-**Version:** `1.0.0`  
+**Version:** `1.0.1`  
 **Status:** Draft — Engineering Review Required  
 
 ---
@@ -14,11 +14,12 @@
 | **Document ID** | `FG-TECH-001` |
 | **Document Name** | Technical Specification |
 | **Project** | ForkliftGuard |
-| **Version** | `1.0.0` |
-| **Date** | `2026-12-24` |
+| **Version** | `1.0.1` |
+| **Date** | `2026-12-26` |
 | **Status** | Draft — Engineering Review Required |
-| **Source PRD** | [docs/PRD.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/PRD.md) (v1.1.0) |
-| **Source Architecture** | [docs/SYSTEM_ARCHITECTURE.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/SYSTEM_ARCHITECTURE.md) (v1.1.0-provisional) |
+| **Source PRD** | [docs/PRD.md](PRD.md) (v1.2.0) |
+| **Source Architecture** | [docs/SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.1-provisional) |
+| **Source Decisions** | [docs/DECISIONS.md](DECISIONS.md) (v1.0.1) |
 | **Document Owner** | Engineering Team |
 | **Reviewers** | Software, AI/ML, Embedded, Safety, and Security Engineers |
 | **Approval Status** | Unapproved — Pending Multidisciplinary Engineering, Safety, and OEM Review |
@@ -28,6 +29,7 @@
 | Version | Date | Author | Summary of Changes |
 |---|---|---|---|
 | `1.0.0` | `2026-12-24` | Multidisciplinary Engineering Team | Initial complete implementation-level Technical Specification derived from `docs/PRD.md` v1.1.0 and `docs/SYSTEM_ARCHITECTURE.md` v1.1.0-provisional. |
+| `1.0.1` | `2026-12-26` | Technical Documentation Lead | Standardized SQLite `PRAGMA synchronous=FULL;`; replaced legacy `DEC-*` references with canonical `FG-DEC-*` IDs; replaced `file:///` links with relative links; added `FR-024`–`FR-029` traceability. |
 
 **Source Document Dependencies & Conflict Handling:**  
 `docs/SYSTEM_ARCHITECTURE.md` (v1.1.0-provisional) is the primary technical design reference, and `docs/PRD.md` (v1.1.0) is the product-requirement source of truth. Minor alignment gaps identified between PRD v1.1.0 and Architecture v1.1.0-provisional (e.g., PRD not yet explicitly naming `forklift_running`, `track_id` binding, power-mgmt auto-restart, `POST /api/authentication/start` vehicle restriction, or electric forklift controller differences) are reconciled in this specification per the latest architectural decisions while remaining flagged in Section 28 for PRD/Product-Owner alignment.
@@ -342,7 +344,7 @@ flowchart LR
 - **Auditability:** When the RPi is powered on and senses the override line, it logs `SYS_OVERRIDE_USED` (`SystemEvents`); when the system is down, supervisor paper logging (time, person, reason) is mandatory. Exact electrical implementation, authority, and governance remain `TBD` pending OEM and qualified electrical engineering approval.
 
 ### SECTION 6.6 — Electric Forklift Design Question
-Electric forklifts may not use a conventional starter-motor/solenoid circuit (instead using traction-enable, key-switch logic, or CAN-bus VCU enable). Therefore, an internal-combustion starter-interlock controller design **MUST NOT** be assumed reusable unchanged. Investigating the OEM-approved start-enable, traction-enable, or operator-enable interface for electric forklifts is an explicit unresolved design decision (`DEC-017`).
+Electric forklifts may not use a conventional starter-motor/solenoid circuit (instead using traction-enable, key-switch logic, or CAN-bus VCU enable). Therefore, an internal-combustion starter-interlock controller design **MUST NOT** be assumed reusable unchanged. Investigating the OEM-approved start-enable, traction-enable, or operator-enable interface for electric forklifts is an explicit unresolved design decision (`FG-DEC-029`).
 
 ---
 
@@ -392,7 +394,7 @@ Backend: **FastAPI + Pydantic v2** bound to `127.0.0.1` / local maintenance inte
 
 ## SECTION 9 — Database Technical Specification
 
-Engine: **SQLite 3** (`PRAGMA journal_mode=WAL;`, `PRAGMA foreign_keys=ON;`, `PRAGMA synchronous=NORMAL;`).
+Engine: **SQLite 3** (`PRAGMA journal_mode=WAL;`, `PRAGMA synchronous=FULL;`, `PRAGMA foreign_keys=ON;` — applied explicitly on every SQLite connection for crash-safe durability).
 
 ### Core & Supporting Tables
 
@@ -492,7 +494,7 @@ Every `AuthenticationEvent` and `SystemEvent` MUST include: `event_id` (UUID), `
 - **Consent & Minimization:** `consent_recorded == 1` mandatory before enrollment capture; only L2-normalized embeddings stored (no raw photos retained by default).
 - **Local-Only Inference:** Zero cloud APIs or telemetry exports.
 - **Deactivation vs. Deletion:** `Inactive` preserves templates while blocking access; `Removed` permanently deletes `face_templates` rows while retaining `operator_id` to prevent reuse.
-- **Backup, Access & Breach Response:** Encrypted offline backups; non-root DB access; breach response requires immediate credential rotation, template purge/re-enrollment, and jurisdiction-specific legal review (`DEC-022` raw image/log retention remains `TBD`).
+- **Backup, Access & Breach Response:** Encrypted offline backups; non-root DB access; breach response requires immediate credential rotation, template purge/re-enrollment, and jurisdiction-specific legal review (`FG-DEC-027` raw image/log retention remains `TBD`).
 
 ---
 
@@ -696,6 +698,12 @@ Validation is strictly staged across three separated tiers:
 | **FR-021** | Supervisor emergency override key switch | Sec 6.5 | `MOD-HAL`, Interlock | `TC-20` (Tier 2/3) |
 | **FR-022** | Backup battery, protected charging & safe shutdown | Sec 7 | `MOD-PWR` | `UT-PWR-01`, `IT-09`, `FT-12`–`13` |
 | **FR-023** | Maximum ignition wait timeout (`TBD`) | Sec 5.11, 10 | `MOD-SESS` | `UT-SESS-01`, `TC-04`, `TC-06` |
+| **FR-024** | Same-track recognition & liveness binding (`SAFETY-007`) | Sec 5.3, 5.7, 5.10 | `MOD-TRK`, `MOD-LIV`, `MOD-AUTH` | `UT-TRK-01`, `IT-03` |
+| **FR-025** | Isolated `forklift_running` input (`SAFETY-003`, `SAFETY-004`) | Sec 6.3 | `MOD-HAL`, `MOD-AUTH` | `UT-RUN-01`, `IT-05`, `FT-10` |
+| **FR-026** | Independent controller expiry enforcement (`SAFETY-002`) | Sec 6.2 | `MOD-HAL`, Controller | `FT-11`, `IT-04` |
+| **FR-027** | Parallel-only supervisor override (`SAFETY-008`, `SAFETY-011`) | Sec 6.5 | `MOD-HAL`, Override | `TC-20` |
+| **FR-028** | Automatic RPi restart after safe shutdown (`SAFETY-012`) | Sec 7 | `MOD-PWR` | `UT-PWR-01`, `IT-09`, `FT-12`–`13` |
+| **FR-029** | Disable `POST /api/authentication/start` in `vehicle_prod` (`SAFETY-010`) | Sec 8, 19 | `API` | `UT-API-01`, `IT-08`, `ST-12` |
 | **NFR-001**–**016** | Performance, latency, reliability, offline, security, privacy, portability, RPi, scale, power | Sec 9, 13–19 | All | `ST-*`, `FT-*`, Tier 2 Benchmarks |
 | **ARCH-TRK** | Same-track/same-frame recognition + liveness (`SYSTEM_ARCHITECTURE` v1.1) | Sec 5.3, 5.7, 5.10 | `MOD-TRK`, `MOD-LIV`, `MOD-AUTH` | `UT-TRK-01`, `IT-03` |
 | **ARCH-RUN** | Isolated `forklift_running` & 5-state model (`SYSTEM_ARCHITECTURE` v1.1) | Sec 6.3 | `MOD-HAL`, `MOD-AUTH` | `UT-RUN-01`, `IT-05`, `FT-10` |
@@ -705,33 +713,28 @@ Validation is strictly staged across three separated tiers:
 
 ## SECTION 28 — Unresolved Technical Decisions
 
+*(All unresolved decisions below reference canonical `FG-DEC-*` IDs from `docs/DECISIONS.md`.)*
+
 | Decision ID | Decision Required | Technical Impact | Recommended Evaluation | Responsible Role | Status |
 |---|---|---|---|---|---|
-| `DEC-001` | Maximum supported operator capacity | Gallery matching latency & FAR pressure | Benchmark scaling in Phase 8/9 | Site Ops / AI | `TBD` |
-| `DEC-002` | Final camera model | Image quality, low-light, driver support | Bench & cabin trials | Embedded Eng | `TBD` |
-| `DEC-003` | Camera mounting position | Sightlines, pose angle, vibration | Cabin ergonomics + OEM review | Industrial / OEM | `TBD` |
-| `DEC-004` | Final face detector | Detection accuracy & RPi 5 ms | Benchmark YuNet vs SCRFD | AI/ML Eng | `TBD` |
-| `DEC-005` | Final recognition model | FAR/FRR & embedding latency | Benchmark SFace vs ArcFace | AI/ML Eng | `TBD` |
-| `DEC-006` | Final liveness model | Spoof resistance & ARM64 latency | Evaluate ONNX models on spoof suite | AI/ML Eng | `TBD` |
-| `DEC-007` | Recognition threshold ($\tau_{sim}$) | False accept vs false reject balance | Calibrate via genuine/impostor curves | Biometric / AI | `TBD` |
-| `DEC-008` | Recognition margin ($\Delta_{margin}$) | Prevents lookalike/ambiguous matches | Calibrate at max operator count | Biometric / AI | `TBD` |
-| `DEC-009` | Tracking tolerance (`iou`, `max_lost_frames`) | Track stability vs swap sensitivity | Evaluate on jitter/occlusion clips | CV Eng | `TBD` |
-| `DEC-010` | Frame quality thresholds | Blur/exposure/pose gating strictness | Lighting & PPE calibration | CV Eng | `TBD` |
-| `DEC-011` | Authentication timeout (`max_wait_s`) | Operator wait time before `DENIED` | Usability & latency budget | Product / Ops | `TBD` |
-| `DEC-012` | Authorization validity duration (`ttl_s`) | Crank window before `EXPIRED` | Measure operator crank timing | Industrial / Ops | `TBD` |
-| `DEC-013` | Controller model | Industrial isolation & reliability | Vendor & OEM selection | Industrial Eng | `TBD` |
-| `DEC-014` | Controller communication protocol | Noise-immune HAL signaling | Opto-isolated serial/CAN/PLC eval | Industrial Eng | `TBD` |
-| `DEC-015` | Controller timebase & expiry mechanism | Independent RPi-free TTL enforcement | Hardware/firmware timer spec | Embedded / Ind | `TBD` |
-| `DEC-016` | Running-state (`forklift_running`) signal semantics | Accurate consumption & debounce | Isolated vehicle-status tap & debounce | Industrial / OEM | `TBD` |
-| `DEC-017` | Electric forklift start-permission architecture | Traction/VCU enable differs from IC starter | Separate OEM electrical study | Industrial / OEM | `TBD` |
-| `DEC-018` | Supervisor override implementation | Parallel-only bypass + auditability | OEM & safety schematic review | Industrial / OEM | `TBD` |
-| `DEC-019` | Power-management hardware | Safe shutdown & auto-restart reliability | Industrial UPS/BMS HAT evaluation | Embedded Eng | `TBD` |
-| `DEC-020` | Automatic Pi restart mechanism | Must restart Pi without crashed app | Hardware power-cycle/pulse evaluation | Embedded Eng | `TBD` |
-| `DEC-021` | Backup battery design | Weekend drain, short runs, temp, electric-main option | Power budget & discharge tests | Embedded / Elec | `TBD` |
-| `DEC-022` | Raw image retention | Privacy compliance vs diagnostics | Legal/privacy review | Security / Legal | `TBD` |
-| `DEC-023` | Administrator authentication | Local RBAC & session lifetime | Security policy review | Cybersecurity | `TBD` |
-| `DEC-024` | Raspberry Pi inference runtime | CPU, RAM, latency on ARM64 | Benchmark OpenCV DNN vs ONNX Runtime | RPi Engineer | `TBD` |
-| `DEC-025` | Production OS hardening | Physical/local tamper resistance | Hardened Debian ARM64 checklist | Cybersecurity / RPi | `TBD` |
+| `FG-DEC-032` | Maximum supported operator capacity | Gallery matching latency & FAR pressure | Benchmark scaling in Phase 8/9 | Site Ops / AI | `OPEN` |
+| `FG-DEC-020` | Final camera model & mounting position | Image quality, low-light, sightlines, vibration | Bench & cabin ergonomics + OEM review | Embedded / OEM | `OPEN` |
+| `FG-DEC-012` | Final face detector | Detection accuracy & RPi 5 ms | Benchmark YuNet vs SCRFD | AI/ML Eng | `PROPOSED` |
+| `FG-DEC-013` | Final recognition model | FAR/FRR & embedding latency | Benchmark SFace vs ArcFace | AI/ML Eng | `PROPOSED` |
+| `FG-DEC-014` | Final liveness model | Spoof resistance & ARM64 latency | Evaluate ONNX models on spoof suite | AI/ML Eng | `OPEN` |
+| `FG-DEC-017` | Recognition threshold ($\tau_{sim}$) & margin ($\Delta_{margin}$) | False accept vs false reject & lookalike separation | Calibrate via genuine/impostor curves at max count | Biometric / AI | `OPEN` |
+| `FG-DEC-015` | Tracking tolerance (`iou`, `max_lost_frames`) | Track stability vs swap sensitivity | Evaluate on jitter/occlusion clips | CV Eng | `OPEN` |
+| `FG-DEC-016` | Frame quality thresholds | Blur/exposure/pose gating strictness | Lighting & PPE calibration | CV Eng | `OPEN` |
+| `FG-DEC-033` | Authentication timeout (`max_wait_s`) & validity (`ttl_s`) | Operator wait time & crank window | Usability & operational crank timing | Product / Ops | `OPEN` |
+| `FG-DEC-022` | Controller model, timebase & independent expiry | Industrial isolation & RPi-free TTL enforcement | Vendor/OEM selection & hardware timer spec | Industrial / Embedded | `BLOCKED` |
+| `FG-DEC-021` | Controller communication protocol | Noise-immune HAL signaling | Opto-isolated serial/CAN/PLC eval | Industrial Eng | `OPEN` |
+| `FG-DEC-023` | Running-state (`forklift_running`) signal semantics | Accurate consumption & debounce | Isolated vehicle-status tap & debounce | Industrial / OEM | `BLOCKED` |
+| `FG-DEC-029` | Electric forklift start-permission architecture | Traction/VCU enable differs from IC starter | Separate OEM electrical study | Industrial / OEM | `BLOCKED` |
+| `FG-DEC-028` | Supervisor override implementation | Parallel-only bypass + auditability | OEM & safety schematic review | Industrial / OEM | `BLOCKED` |
+| `FG-DEC-024` | Power-mgmt hardware, auto-restart & backup battery | Safe shutdown & auto-restart without crashed app | Industrial UPS/BMS & discharge tests | Embedded / Elec | `OPEN` |
+| `FG-DEC-027` | Raw image & biometric retention | Privacy compliance vs diagnostics | Legal/privacy review | Security / Legal | `OPEN` |
+| `FG-DEC-031` | Admin authentication & production OS hardening | Local RBAC & physical/local tamper resistance | Security & hardened Debian ARM64 checklist | Cybersecurity / RPi | `PROPOSED` |
+| `FG-DEC-019` | Raspberry Pi inference runtime | CPU, RAM, latency on ARM64 | Benchmark OpenCV DNN vs ONNX Runtime | RPi Engineer | `OPEN` |
 
 ---
 
@@ -753,7 +756,7 @@ Validation is strictly staged across three separated tiers:
 | `TRSK-12` | Running-state input failure | Low–Med | High | High | `RUNNING_STATE_UNKNOWN` blocks new start | `FT-10` | Industrial Eng |
 | `TRSK-13` | Power failure | Medium | High | High | Protected DC-DC + backup battery + WAL | `FT-07`, `TC-17` | Embedded Eng |
 | `TRSK-14` | Automatic restart failure | Low–Med | High | High | Hardware-driven restart independent of app | `FT-12` (`TC-21`) | Embedded Eng |
-| `TRSK-15` | Electric forklift incompatibility | Medium | High | High | Separate `DEC-017` OEM interface study | OEM engineering review | Industrial Eng |
+| `TRSK-15` | Electric forklift incompatibility | Medium | High | High | Separate `FG-DEC-029` OEM interface study | OEM engineering review | Industrial Eng |
 | `TRSK-16` | Unauthorized override | Low–Med | High | High | Supervisor-only physical key + mandatory log | `TC-20` & audit | Site Safety |
 | `TRSK-17` | Production API exposure | Low | Critical | High | Router omits `POST /api/authentication/start` | `IT-08`, `ST-12` | Backend / Sec |
 
@@ -773,7 +776,7 @@ Validation is strictly staged across three separated tiers:
 - [x] No failure can stop an already-running forklift.
 - [x] Power-management hardware auto-restart after safe shutdown and zero stale auth on reboot are documented.
 - [x] OEM interlocks remain in circuit; supervisor override is parallel to controller only.
-- [x] Electric forklift start-permission architecture remains an explicit open decision (`DEC-017`).
+- [x] Electric forklift start-permission architecture remains an explicit open decision (`FG-DEC-029`).
 - [x] Zero fabricated benchmark results or unsupported safety certification claims exist; all unresolved items are marked `TBD` and mapped.
 
 ---
