@@ -5,10 +5,10 @@
 | **Document ID** | `FG-DECISIONS` |
 | **Project** | ForkliftGuard |
 | **Document Type** | Architecture Decision Records and Engineering Decision Register |
-| **Version** | `1.0.0` |
+| **Version** | `1.0.1` |
 | **Status** | Draft — Pending Engineering Review |
 | **Created Date** | `2026-12-25` |
-| **Last Updated** | `2026-12-25` |
+| **Last Updated** | `2026-12-26` |
 | **Document Owner** | Principal Systems Architect |
 | **Approval Authority** | Project Engineering Authority (`Agent 0` / Engineering Lead) and relevant Safety, Electrical, Privacy, and OEM Approval Authorities |
 
@@ -21,9 +21,10 @@ This register records: (1) established baseline architectural/engineering decisi
 | Version | Date | Author | Status | Summary |
 |---|---|---|---|---|
 | `1.0.0` | `2026-12-25` | Principal Systems Architect | Draft — Pending Engineering Review | Initial consolidated ADR and Engineering Decision Register (`FG-DEC-001`–`FG-DEC-035`, `FG-SAFE-001`–`FG-SAFE-010`). |
+| `1.0.1` | `2026-12-26` | Principal Systems Architect | Replaced `file:///` links with relative links; aligned `SAFETY-001`–`SAFETY-015` and `TEST-SAFE-*` references with `AGENTS.md` and `TESTING_AND_VALIDATION.md`; updated Section 12 consistency status for `PRD.md` v1.2.0 and `README.md`. |
 
 - **Scope & Intended Audience:** All ForkliftGuard software, AI/ML, embedded, hardware, QA, cybersecurity, and safety/OEM reviewers.
-- **Related Documentation:** [PRD.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/PRD.md) (v1.1.0), [SYSTEM_ARCHITECTURE.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/SYSTEM_ARCHITECTURE.md) (v1.1.0-provisional), [TECHNICAL_SPECIFICATION.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/TECHNICAL_SPECIFICATION.md) (v1.0.0), [IMPLEMENTATION_PLAN.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/IMPLEMENTATION_PLAN.md) (v1.0.0), [TESTING_AND_VALIDATION.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/TESTING_AND_VALIDATION.md) (v1.0.0), and [AGENTS.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/AGENTS.md) (v1.0.0). *(Note: `README.md` is not present in the repository.)*
+- **Related Documentation:** [PRD.md](PRD.md) (v1.2.0), [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.1-provisional), [TECHNICAL_SPECIFICATION.md](TECHNICAL_SPECIFICATION.md) (v1.0.1), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) (v1.0.1), [TESTING_AND_VALIDATION.md](TESTING_AND_VALIDATION.md) (v1.0.1), [AGENTS.md](../AGENTS.md) (v1.0.1), and [README.md](../README.md).
 - **Update & Review Policy:** Updated under `AGENTS.md` Section 12 change control; safety-critical decisions require independent specialist review.
 
 ---
@@ -156,9 +157,9 @@ Every decision record in Sections 4 and 5 follows this standard schema:
   - **Options considered:** Series/bypass wiring vs. keeping all OEM interlocks intact in circuit, placing supervisor override strictly in parallel with controller only, and failing closed for new starts only.
   - **Decision:** Never bypass OEM interlocks (e-stop, seat, presence, brake); supervisor override sits in parallel with controller only; fail-closed applies to new starts only; vehicle integration requires formal approvals.
   - **Rationale:** Preserves OEM functional safety baseline. | **Consequences:** Vehicle testing blocked until Gate H approvals.
-  - **Safety/Security/Privacy:** Enforces `SAFETY-006`, `007`, `008`, `013`.
-  - **Affected components:** `MOD-HAL`, Interlock, Override | **Related reqs:** `OBJ-06`, `FR-021`, `SAFETY-006`–`008` | **Related docs:** `PRD.md` Sec 15, 21; `SYSTEM_ARCHITECTURE.md` Sec 12.4, 15.
-  - **Validation method:** `TEST-SAFE-006`–`008`, Gate H | **Dependencies:** `FG-DEC-006` | **Revisit conditions:** OEM schematic change | **Approval evidence:** `No final decision has been approved.`
+  - **Safety/Security/Privacy:** Enforces `SAFETY-006`, `008`, `011`, `013`.
+  - **Affected components:** `MOD-HAL`, Interlock, Override | **Related reqs:** `OBJ-06`, `FR-021`, `FR-027`, `SAFETY-006`, `SAFETY-008`, `SAFETY-011` | **Related docs:** `PRD.md` Sec 15, 21; `SYSTEM_ARCHITECTURE.md` Sec 12.4, 15.
+  - **Validation method:** `TEST-SAFE-006`, `TEST-SAFE-008`, `TEST-SAFE-011`, Gate H | **Dependencies:** `FG-DEC-006` | **Revisit conditions:** OEM schematic change | **Approval evidence:** `No final decision has been approved.`
 
 ### 4.7 API and Application Strategy
 
@@ -192,9 +193,9 @@ Every decision record in Sections 4 and 5 follows this standard schema:
   - **Options considered:** Application-only watchdog vs. power-management hardware supporting safe shutdown and automatic Pi restart on stable power return.
   - **Decision:** Power-management hardware must support safe shutdown and automatic RPi restart when stable power returns (not relying solely on crashed app); shutdown/restart must never interrupt a running forklift or reuse stale authorizations. *(Exact power-mgmt hardware remains open.)*
   - **Rationale:** Ensures unattended edge recovery and DB integrity. | **Consequences:** Requires hardware bench validation (`PH-15`/`16`).
-  - **Safety/Security/Privacy:** Enforces `SAFETY-011`, `012`.
-  - **Affected components:** `MOD-PWR`, `deployment/`, `MOD-AUTH` | **Related reqs:** `FR-022`, `NFR-012`, `NFR-016`, `SAFETY-011` | **Related docs:** `PRD.md` Sec 15, 22; `SYSTEM_ARCHITECTURE.md` Sec 12.3; `TECHNICAL_SPECIFICATION.md` Sec 7.
-  - **Validation method:** `TEST-REC-008`, `FT-12`, `FT-13` | **Dependencies:** `FG-DEC-024` | **Revisit conditions:** Power hardware selection | **Approval evidence:** `No final decision has been approved.`
+  - **Safety/Security/Privacy:** Enforces `SAFETY-012`, `005`.
+  - **Affected components:** `MOD-PWR`, `deployment/`, `MOD-AUTH` | **Related reqs:** `FR-022`, `FR-028`, `NFR-012`, `NFR-016`, `SAFETY-012` | **Related docs:** `PRD.md` Sec 15, 22; `SYSTEM_ARCHITECTURE.md` Sec 12.3; `TECHNICAL_SPECIFICATION.md` Sec 7.
+  - **Validation method:** `TEST-REC-008`, `TEST-SAFE-012`, `FT-12`, `FT-13` | **Dependencies:** `FG-DEC-024` | **Revisit conditions:** Power hardware selection | **Approval evidence:** `No final decision has been approved.`
 
 ---
 
@@ -266,12 +267,12 @@ Every decision record in Sections 4 and 5 follows this standard schema:
 | `FG-SAFE-002` | Pi crash extends unused start authorization indefinitely | Independent controller TTL timer (`FG-DEC-022`) | Controller timer spec + bench proof (`SAFETY-002`) | Electrical Eng + Safety | `TEST-SAFE-002` | `BLOCKED` |
 | `FG-SAFE-003` | Unknown running state grants new start authorization | `RUNNING_STATE_UNKNOWN` fails closed (`FG-DEC-007`) | Signal-loss bench & FSM trace (`SAFETY-004`) | Industrial Safety + `Agent 7` | `TEST-SAFE-004` | `BLOCKED` |
 | `FG-SAFE-004` | RPi GPIO directly switches high-current starter/ignition | Isolated HAL + approved controller (`FG-DEC-006`) | BOM, schematic & static code check (`SAFETY-009`) | Qualified Electrical Eng | `TEST-SAFE-009` | `UNDER REVIEW` |
-| `FG-SAFE-005` | OEM interlocks (seat, belt, e-stop, brake) bypassed | OEM safety circuit kept intact (`FG-DEC-008`) | Vehicle/bench schematic & interlock test (`SAFETY-007`) | OEM + Industrial Safety | `TEST-SAFE-007` | `BLOCKED` |
-| `FG-SAFE-006` | Supervisor override defeats OEM safety interlocks | Parallel with controller only (`FG-DEC-028`) | Override schematic + key-custody SOP (`SAFETY-008`) | OEM + Industrial Safety | `TEST-SAFE-008`, `TC-20` | `BLOCKED` |
-| `FG-SAFE-007` | Fail-closed misapplied to stop a running forklift | Fail-closed applies to new starts only (`FG-DEC-008`) | FSM + bench fault injection (`SAFETY-005/006`) | Industrial Safety + `Agent 7` | `TEST-SAFE-005`, `TEST-SAFE-006` | `UNDER REVIEW` |
-| `FG-SAFE-008` | Unapproved vehicle modification / integration | Mandatory Gate H written approvals (`FG-DEC-035`) | Signed OEM, electrical, safety dossier (`SAFETY-013`) | OEM + Safety Authority | Gate H audit | `BLOCKED` |
-| `FG-SAFE-009` | Power loss / auto-restart causes unsafe start or DB corruption | Protected power mgmt + safe shutdown + no stale auth (`FG-DEC-024`) | Bench discharge + reboot test (`SAFETY-011`) | Embedded + Electrical Eng | `TEST-SAFE-011`, `FT-12`–`13` | `OPEN` |
-| `FG-SAFE-010` | Consumed authorization revoked mid-operation on Pi failure | `RUNNING` consumes auth permanently (`FG-DEC-006/007`) | Bench post-consumption fault test (`SAFETY-012`) | Industrial Safety + `Agent 6` | `TEST-SAFE-012` | `UNDER REVIEW` |
+| `FG-SAFE-005` | OEM interlocks (seat, belt, e-stop, brake) bypassed | OEM safety circuit kept intact (`FG-DEC-008`) | Vehicle/bench schematic & interlock test (`SAFETY-008`) | OEM + Industrial Safety | `TEST-SAFE-008` | `BLOCKED` |
+| `FG-SAFE-006` | Supervisor override defeats OEM safety interlocks | Parallel with controller only (`FG-DEC-028`) | Override schematic + key-custody SOP (`SAFETY-011`) | OEM + Industrial Safety | `TEST-SAFE-011`, `TC-20` | `BLOCKED` |
+| `FG-SAFE-007` | Fail-closed misapplied to stop a running forklift | Fail-closed applies to new starts only (`FG-DEC-008`) | FSM + bench fault injection (`SAFETY-001/006`) | Industrial Safety + `Agent 7` | `TEST-SAFE-001`, `TEST-SAFE-006` | `UNDER REVIEW` |
+| `FG-SAFE-008` | Unapproved vehicle modification / integration | Mandatory Gate H written approvals (`FG-DEC-035`) | Signed OEM, electrical, safety dossier (`SAFETY-013`) | OEM + Safety Authority | `TEST-SAFE-013`, Gate H audit | `BLOCKED` |
+| `FG-SAFE-009` | Power loss / auto-restart causes unsafe start or DB corruption | Protected power mgmt + safe shutdown + no stale auth (`FG-DEC-024`) | Bench discharge + reboot test (`SAFETY-012`) | Embedded + Electrical Eng | `TEST-SAFE-012`, `FT-12`–`13` | `OPEN` |
+| `FG-SAFE-010` | Consumed authorization revoked mid-operation on Pi failure | `RUNNING` consumes auth permanently (`FG-DEC-006/007`) | Bench post-consumption fault test (`SAFETY-005`) | Industrial Safety + `Agent 6` | `TEST-SAFE-005` | `UNDER REVIEW` |
 
 ---
 
@@ -371,20 +372,20 @@ No approved decision may be silently overwritten. To change an approved decision
 | `FG-DEC-001` | Sec 3, 26.1 | Sec 2, 16–17 | Sec 17–19 | Sec 5 | Sec 3 | `CONSISTENT` |
 | `FG-DEC-002` | `FR-020`, `NFR-005` | Sec 3, `ADR-001` | Sec 3, 9 | Sec 5.6 | Sec 16 | `CONSISTENT` |
 | `FG-DEC-003` | Sec 12–13, `FR-005`–`008` | Sec 6.3–6.8 | Sec 5.2–5.9 | `PH-04`–`07` | Sec 7.4 | `CONSISTENT` |
-| `FG-DEC-004` | Sec 12.3 *(implicit)* | Sec 6.3, 6.6, 9.1 | Sec 5.3, 5.7 | `PH-04`, `PH-08` | Sec 7.2, 8 | `PARTIALLY DOCUMENTED` *(PRD v1.1 needs explicit `track_id` wording)* |
+| `FG-DEC-004` | Sec 12.4, `FR-024` | Sec 6.3, 6.6, 9.1 | Sec 5.3, 5.7 | `PH-04`, `PH-08` | Sec 7.2, 8 | `CONSISTENT` |
 | `FG-DEC-005` | Sec 12.1, 12.4, 24.2 | Sec 9.2–9.4 | Sec 4, 5.6–5.7 | `PH-07`, `PH-08` | Sec 7.5, 8 | `CONSISTENT` |
-| `FG-DEC-006` | Sec 14.2, 15, `FR-011` | Sec 8, 12.4, 15 | Sec 5.10, 6.2 | `PH-09`, `PH-10` | Sec 9, `SAFETY-001/002` | `PARTIALLY DOCUMENTED` *(PRD v1.1 needs explicit independent controller expiry)* |
-| `FG-DEC-007` | Sec 15 *(implicit)* | Sec 8.1, 12.4 | Sec 6.3 | `PH-10`, `PH-16` | `SAFETY-003/004` | `PARTIALLY DOCUMENTED` *(PRD v1.1 needs explicit `forklift_running`)* |
-| `FG-DEC-008` | Sec 15, 21, `FR-021` | Sec 12.4, 15 | Sec 6.5 | `PH-16`, `PH-17` | `SAFETY-007/008` | `PARTIALLY DOCUMENTED` *(PRD v1.1 should state parallel-only override)* |
-| `FG-DEC-009` | Sec 16 *(partial)* | Sec 11.1, 15 | Sec 8 | `PH-11` | `SAFETY-010`, `TEST-SEC-012` | `PARTIALLY DOCUMENTED` *(PRD v1.1 needs `vehicle_prod` API restriction)* |
+| `FG-DEC-006` | Sec 14.2, 15, `FR-026` | Sec 8, 12.4, 15 | Sec 5.10, 6.2 | `PH-09`, `PH-10` | Sec 9, `SAFETY-001/002` | `CONSISTENT` |
+| `FG-DEC-007` | Sec 15, `FR-025` | Sec 8.1, 12.4 | Sec 6.3 | `PH-10`, `PH-16` | `SAFETY-003/004` | `CONSISTENT` |
+| `FG-DEC-008` | Sec 15, 21, `FR-021`, `FR-027` | Sec 12.4, 15 | Sec 6.5 | `PH-16`, `PH-17` | `SAFETY-008/011` | `CONSISTENT` |
+| `FG-DEC-009` | Sec 15, `FR-029` | Sec 11.1, 15 | Sec 8 | `PH-11` | `SAFETY-010`, `TEST-SEC-012` | `CONSISTENT` |
 | `FG-DEC-010` | Sec 17, 20 | Sec 10, 24 | Sec 9, 14 | `PH-06`, `PH-12` | Sec 12, 13 | `CONSISTENT` |
-| `FG-DEC-011` | Sec 15, 22, `FR-022` | Sec 12.3 | Sec 7 | `PH-15` | `SAFETY-011` | `PARTIALLY DOCUMENTED` *(PRD v1.1 needs explicit auto-restart requirement)* |
+| `FG-DEC-011` | Sec 15, 22, `FR-022`, `FR-028` | Sec 12.3 | Sec 7 | `PH-15` | `SAFETY-012` | `CONSISTENT` |
 | `FG-DEC-012`–`020` | Sec 12, 22, 28 | Sec 9, 12, 29 | Sec 4, 5, 28 | `PH-04`–`08`, `14` | Sec 7, 14, 23 | `CONSISTENT` |
 | `FG-DEC-021`–`024` | Sec 15, 22, 28 | Sec 12.3–12.4, 29 | Sec 6, 7, 28 | `PH-15`, `PH-16` | Sec 10, 11, 23 | `CONSISTENT` |
 | `FG-DEC-025`–`028` | Sec 15, 17, 20, 28 | Sec 10, 14, 29 | Sec 6.5, 9, 13–14 | `PH-12`, `16`–`17` | Sec 12, 13 | `CONSISTENT` |
-| `FG-DEC-029` | Sec 28 (`OQ-11`) | Sec 12.4, 29 | Sec 6.6, 28 | `PH-17` | Sec 23 (`OVD-08`) | `PARTIALLY DOCUMENTED` *(PRD v1.1 lacks explicit electric forklift question)* |
+| `FG-DEC-029` | Sec 28 (`OQ-19`) | Sec 12.4, 29 | Sec 6.6, 28 | `PH-17` | Sec 23 (`OVD-08`) | `CONSISTENT` |
 | `FG-DEC-030`–`035` | Sec 6.2, 26.2, 28 | Sec 15, 29 | Sec 28 | `PH-07`–`17` | Sec 23 | `CONSISTENT` |
-| Repo `README.md` | — | Sec 19 | — | `PH-01` | — | `MISSING REFERENCE` *(File does not exist in repo)* |
+| Repo `README.md` | — | Sec 19 | — | `PH-01` | — | `CONSISTENT` *(Root `README.md` present)* |
 
 ---
 
