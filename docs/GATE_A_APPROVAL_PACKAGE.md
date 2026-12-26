@@ -9,7 +9,12 @@
 
 ## Section 1 — Package Purpose & Open Governance Clarifications
 
-This package formalizes all **20** rows of the Gate A (`PH-00`) approval checklist in [DECISIONS.md](DECISIONS.md) Section 13 so authorized human reviewers can inspect evidence and record genuine sign-off. **No row is marked satisfied merely because its document exists in Git.**
+This package formalizes all **20** rows of the Gate A (`PH-00`) approval checklist in [DECISIONS.md](DECISIONS.md) Section 13 so authorized human reviewers can inspect evidence and record genuine sign-off.
+
+### Documentary Completeness vs. Formal Human Approval
+- **Documentary Requirements Prepared (`20 / 20`):** All 20 Gate A checklist rows have their target governing documents or decision records drafted, version-synchronized, and cross-referenced in the repository (`PH-00 DOCUMENTATION COMPLETE`).
+- **Formal Human Approvals Recorded (`0 / 20`):** **Zero** rows are `Satisfied by verified evidence` (`0 / 20`); all `20 / 20` rows remain `Awaiting human review` because no genuine human `APR-*` sign-off has been recorded.
+- **Decision Disposition vs. Formal Approval (`FG-DEC-001`–`011`):** [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) (`PH-01` Prerequisites) states `FG-DEC-001`–`011` *transitioned to `APPROVED`* as a **future entry condition** for `PH-01`, **not** as their current status. In [DECISIONS.md](DECISIONS.md), their current decision disposition is `UNDER REVIEW`, and in [MASTER_APPROVAL_REGISTER.md](MASTER_APPROVAL_REGISTER.md) their formal approval status is `PENDING (UNDER REVIEW)` (`0` `APPROVED`).
 
 ### Open Gate A Blockers Identified in Existing Governance Records
 - **`GATE-REV-01` (`FG-DEC-027` / `FG-DEC-036` Disposition):** [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) (`PH-01` Prerequisites) explicitly names `FG-DEC-001`–`FG-DEC-011` as `APPROVED`, whereas [DECISIONS.md](DECISIONS.md) Section 13 also places `FG-DEC-027` (`OPEN`) and `FG-DEC-036` (`OPEN`) inside the Gate A checklist. **Authorized human Gate A reviewers must clarify whether `FG-DEC-027` and `FG-DEC-036` require formal approval before `PH-01` or documented review retaining their `OPEN` status.**
