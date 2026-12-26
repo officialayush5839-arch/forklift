@@ -140,7 +140,7 @@ Minor alignment gaps exist between `PRD.md` v1.1.0 and `SYSTEM_ARCHITECTURE.md` 
 2. **Phase Name:** Repository and Development Environment Setup
 3. **Objective:** Establish a clean, reproducible laptop development environment (`Environment A`).
 4. **Why Necessary:** Ensures consistent dependencies, linting, test execution, and strict `.gitignore` biometric/secret hygiene.
-5. **Prerequisites:** Documented **Gate A** `GO` sign-off (`Agent 0` + `Agent 8`), signed Gate A Approval Checklist in `docs/DECISIONS.md` Section 13 (`FG-DEC-001`–`FG-DEC-011` transitioned to `APPROVED`), and zero unresolved `PH-00` contradictions.
+5. **Prerequisites:** Under the Project Owner's **Staged Human Approval Policy** (`2026-12-26`), `Environment A` software-only development (`PH-01`–`PH-13`, simulator-only behind `MOD-HAL`) is permitted to proceed while formal human Gate A sign-off (`FG-DEC-001`–`011` `APPROVED`, `GATE-REV-01`/`02` disposition) is deferred to hardware/vehicle stages (`PH-14`–`PH-18`), provided zero `PH-00` contradictions, all `SAFETY-001`–`015` software controls, and zero physical hardware modifications are maintained.
 6. **Detailed Tasks:**
    - [ ] Inspect existing repository (`docs/`).
    - [ ] Confirm directory structure (`app/`, `models/`, `tests/`, `scripts/`, `data/`, `deployment/`).
@@ -660,7 +660,7 @@ Every gate requires explicit **`GO` / `NO-GO`** sign-off from `Agent 0` and the 
 
 | Gate | Trigger Point | Mandatory `GO` Criteria |
 |---|---|---|
-| **Gate A** | End of `PH-00` | PRD, Architecture, and Tech Spec inspected; contradictions recorded; safety invariants confirmed; **Gate A Approval Checklist (`docs/DECISIONS.md` Sec 13) signed with `FG-DEC-001`–`011` `APPROVED`**. |
+| **Gate A** | End of `PH-00` | PRD, Architecture, and Tech Spec inspected; contradictions recorded; safety invariants confirmed; **Gate A Approval Checklist (`docs/DECISIONS.md` Sec 13) prepared (`FG-DEC-001`–`011` `UNDER REVIEW`)**. *(Under the Project Owner's Staged Human Approval Policy, `Env A` software prototype `PH-01`–`PH-13` may proceed without prior human `APR-*` sign-off; formal human approval remains mandatory before `Env B/C/D` hardware, electrical, OEM, functional-safety, and vehicle-integration gates.)* |
 | **Gate B** | End of `PH-03` | Reproducible laptop env; webcam operational; logging & `pytest` runner functional. |
 | **Gate C** | End of `PH-08` | Detection, tracking, quality, recognition, and liveness work; same-track/same-frame evidence enforced. |
 | **Gate D** | End of `PH-09` | Deterministic 11-state FSM validated; session binding works; inactive/unknown rejected; faults deny start. |
