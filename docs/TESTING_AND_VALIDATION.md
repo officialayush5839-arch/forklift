@@ -4,11 +4,11 @@
 |---|---|
 | **Title** | ForkliftGuard — Testing and Validation Strategy |
 | **Filename** | `TESTING_AND_VALIDATION.md` |
-| **Version** | `1.0.0` |
-| **Date** | `2026-12-25` |
+| **Version** | `1.0.1` |
+| **Date** | `2026-12-26` |
 | **Status** | Draft — Engineering Review Required |
 | **Project** | ForkliftGuard |
-| **Related Documents** | [PRD.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/PRD.md) (v1.1.0); [SYSTEM_ARCHITECTURE.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/SYSTEM_ARCHITECTURE.md) (v1.1.0-provisional); [TECHNICAL_SPECIFICATION.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/TECHNICAL_SPECIFICATION.md) (v1.0.0); [IMPLEMENTATION_PLAN.md](file:///c:/Users/ARYAN%20-%20AYUSH/OneDrive/Desktop/forklift/docs/IMPLEMENTATION_PLAN.md) (v1.0.0) |
+| **Related Documents** | [PRD.md](PRD.md) (v1.2.0); [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) (v1.1.1-provisional); [TECHNICAL_SPECIFICATION.md](TECHNICAL_SPECIFICATION.md) (v1.0.1); [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) (v1.0.1); [DECISIONS.md](DECISIONS.md) (v1.0.1); [AGENTS.md](../AGENTS.md) (v1.0.1) |
 | **Document Purpose** | Define the progressive, evidence-driven testing, verification, and validation strategy across all 19 implementation phases and 4 environments. |
 | **Scope** | Software, AI/CV, biometric accuracy, liveness, API/DB/dashboard, cybersecurity, RPi 5 benchmarking, hardware-bench, and readiness for controlled vehicle validation. |
 | **Intended Audience** | Software, AI/ML, Embedded/RPi, Industrial Automation, Cybersecurity, QA Engineers, Independent Reviewers, and OEM/Safety Authorities. |
@@ -21,6 +21,7 @@
 | Version | Date | Author | Summary of Changes |
 |---|---|---|---|
 | `1.0.0` | `2026-12-25` | Test Architecture & Verification Team | Initial complete 25-section Testing and Validation Strategy covering Phases 0–18, `SAFETY-001`–`012`, Gates A–I, and `TEST-*` traceability. |
+| `1.0.1` | `2026-12-26` | QA & Verification Lead | Aligned Section 10 and all safety references to authoritative `AGENTS.md` `SAFETY-001`–`SAFETY-015` (with planned `test_safety_001_*`–`015_*` test mapping); replaced `DEC-*` with canonical `FG-DEC-*`; replaced `file:///` links; added SQLite `PRAGMA synchronous=FULL;` validation. |
 
 ---
 
@@ -58,7 +59,7 @@ Accordingly, validation is **progressive and evidence-driven**: passing laptop t
 | 17 | **Power failure & recovery** | Low-batt warning, graceful shutdown, hardware auto-restart, zero stale auth | `TEST-REC-*` power-cycle logs |
 | 18 | **Audit logging** | Every auth, denial, fault, override, and admin action logged with versions | SQLite `authentication_events`/`system_events` |
 | 19 | **Privacy & biometric protection** | Consent recorded, no raw image retention, template protection, zero Git PII | Privacy & repo audit report |
-| 20 | **Industrial safety invariants** | All 12 `SAFETY-001`–`012` invariants verified across software, bench, and vehicle | Signed safety verification matrix |
+| 20 | **Industrial safety invariants** | All 15 `SAFETY-001`–`015` invariants verified across software, bench, and vehicle | Signed safety verification matrix |
 
 ---
 
@@ -112,10 +113,10 @@ Accordingly, validation is **progressive and evidence-driven**: passing laptop t
 | `REQ-AUTH-001` | 11-state deterministic FSM (`DENIED` vs `EXPIRED`) (`FR-010`, `FR-011`, `FR-023`) | PRD / Arch `8` / TechSpec `5.10` | `MOD-AUTH`, `MOD-SESS` | `TEST-AUTH-001`–`010` | Unit, System | Deterministic transitions; fail-closed | FSM matrix report | `Not Run` |
 | `REQ-HW-001` | Start-permission-only controller & independent expiry (`FR-013`, `SAFETY-001/002`) | Arch `12.4` / TechSpec `6.2` | `MOD-HAL`, Controller | `TEST-HW-001`–`005`, `TEST-SAFE-001/002` | HIL, Safety | Controller expires TTL without RPi | Bench timer log | `Not Run` |
 | `REQ-HW-002` | Isolated `forklift_running` 5-state model (`SAFETY-003/004`) | Arch `8.1` / TechSpec `6.3` | `MOD-HAL`, `MOD-AUTH` | `TEST-HW-006`, `TEST-SAFE-003/004` | HIL, Safety | Blocks auth when `RUNNING` or `UNKNOWN` | Running-state log | `Not Run` |
-| `REQ-HW-003` | Power mgmt safe shutdown & auto-restart (`FR-022`, `SAFETY-011`) | PRD / TechSpec `7` | `MOD-PWR` | `TEST-REC-008`, `TEST-SAFE-011` | Recovery, HIL | Auto-restarts on stable power; no stale auth | Power-cycle log | `Not Run` |
+| `REQ-HW-003` | Power mgmt safe shutdown & auto-restart (`FR-022`, `FR-028`, `SAFETY-012`) | PRD / TechSpec `7` | `MOD-PWR` | `TEST-REC-008`, `TEST-SAFE-012` | Recovery, HIL | Auto-restarts on stable power; no stale auth | Power-cycle log | `Not Run` |
 | `REQ-SEC-001` | Disable `POST /api/authentication/start` in `vehicle_prod` (`SAFETY-010`) | Arch `11.1` / TechSpec `8` | `API` | `TEST-SEC-012` | Security, Integration | Route returns `404`/`405` in `vehicle_prod` | API exposure report | `Not Run` |
 | `REQ-SEC-002` | Admin RBAC, SQLite protection, audit logging (`FR-014`, `FR-016`, `FR-017`) | PRD / TechSpec `9`, `13` | `API`, `MOD-REPO`, `MOD-MON` | `TEST-SEC-004`, `TEST-INT-006` | Security, Integration | Unauthorized blocked; WAL & logs intact | Security test log | `Not Run` |
-| `REQ-SAFE-001` | Parallel-only supervisor override & OEM interlocks (`FR-021`, `SAFETY-007/008`) | PRD / Arch `12.4` / TechSpec `6.5` | `MOD-HAL`, Override | `TEST-SAFE-007`, `TEST-SAFE-008` | HIL, Vehicle | Skips face only; OEM safety intact | Schematic & bench log | `Not Run` |
+| `REQ-SAFE-001` | Parallel-only supervisor override & OEM interlocks (`FR-021`, `FR-027`, `SAFETY-008`, `SAFETY-011`) | PRD / Arch `12.4` / TechSpec `6.5` | `MOD-HAL`, Override | `TEST-SAFE-008`, `TEST-SAFE-011` | HIL, Vehicle | Skips face only; OEM safety intact | Schematic & bench log | `Not Run` |
 | `REQ-OPS-001` | Offline RPi 5 operation & benchmarking (`FR-020`, `NFR-001`–`016`) | PRD / Plan `PH-14/15` | Full System | `TEST-PERF-001`, `TEST-SYS-010` | Perf, System | Air-gapped boot, inference, recovery pass | RPi benchmark report | `Not Run` |
 
 ---
@@ -129,8 +130,8 @@ Accordingly, validation is **progressive and evidence-driven**: passing laptop t
 4. **Unit Tests:** N/A (documentation inspection).
 5. **Integration Tests:** Cross-document traceability audit (`OBJ-*`/`FR-*`/`NFR-*` -> `MOD-*` -> `TEST-*`).
 6. **Negative Tests:** Check for silent assumptions, hardcoded thresholds, or contradictory safety rules.
-7. **Failure & Recovery Tests:** Verify fallback/blocking rules for unresolved `DEC-001`–`DEC-025`.
-8. **Security & Safety Tests:** Verify all 12 `SAFETY-001`–`012` invariants and biometric privacy rules are baselined.
+7. **Failure & Recovery Tests:** Verify fallback/blocking rules for unresolved `FG-DEC-012`–`FG-DEC-035`.
+8. **Security & Safety Tests:** Verify all 15 `SAFETY-001`–`015` invariants and biometric privacy rules are baselined.
 9. **Expected Results:** Zero untracked contradictions; all `TBD` items logged.
 10. **Required Evidence:** Signed Gate A checklist, contradiction log, decision register.
 11. **Entry Criteria:** Draft source documents available.
@@ -370,7 +371,7 @@ Accordingly, validation is **progressive and evidence-driven**: passing laptop t
 5. **Integration Tests:** `TEST-INT-009`, `TEST-SYS-010` (air-gapped offline boot & auth).
 6. **Negative Tests:** Verify `POST /api/authentication/start` is disabled (`404`/`405`) on RPi `vehicle_prod`.
 7. **Failure & Recovery Tests:** `TEST-REC-006`–`008` (`kill -9` watchdog, abrupt power cut WAL recovery, low-batt safe shutdown + **hardware auto-restart** + zero stale auth reuse).
-8. **Security & Safety Tests:** `SAFETY-010`, `SAFETY-011`, air-gapped offline verification.
+8. **Security & Safety Tests:** `SAFETY-010`, `SAFETY-012`, air-gapped offline verification.
 9. **Expected Results:** Clean autonomous boot, recovery, and fresh-session enforcement.
 10. **Required Evidence:** Power-recovery & cold-boot test logs.
 11. **Entry Criteria:** `PH-14` complete.
@@ -386,7 +387,7 @@ Accordingly, validation is **progressive and evidence-driven**: passing laptop t
 5. **Integration Tests:** `TEST-HW-001`–`006` (start request, ack, single-use consumption, `forklift_running` transitions).
 6. **Negative Tests:** Duplicate/stale command rejection, `RUNNING_STATE_UNKNOWN` blocks new start.
 7. **Failure & Recovery Tests:** Pi crash before consumption (controller still expires TTL), Pi crash after consumption (`RUNNING` uninterrupted), controller comm loss & restart, power failure.
-8. **Security & Safety Tests:** `SAFETY-001`–`009`, `SAFETY-011`–`012`, parallel override bench check (`TC-20`), electrical isolation verification.
+8. **Security & Safety Tests:** `SAFETY-001`–`009`, `SAFETY-011`, `SAFETY-012`, parallel override bench check (`TC-20`), electrical isolation verification.
 9. **Expected Results:** 100% of approved bench test cases pass; zero running-state interruptions.
 10. **Required Evidence:** Hardware-Bench Validation Report (`TEST-ACC-BENCH`).
 11. **Entry Criteria:** Gate F `GO` + qualified electrical engineering review.
@@ -405,7 +406,7 @@ Accordingly, validation is **progressive and evidence-driven**: passing laptop t
 8. **Required Evidence:** Written OEM approval, Electrical Engineering sign-off, Safety sign-off, Approved Vehicle Test Plan, Approved Rollback Plan.
 9. **Entry Criteria:** Gate G `GO`.
 10. **Exit Criteria:** **Gate H `GO`**. *(If approvals unavailable, project remains at Environment C.)*
-11. **Blocking Conditions:** Missing OEM/safety/electrical approval; unresolved `DEC-017` (electric forklift).
+11. **Blocking Conditions:** Missing OEM/safety/electrical approval; unresolved `FG-DEC-029` (electric forklift).
 12. **Approval Authority:** OEM + Qualified Electrical Engineer + Industrial Safety Authority + Agent 0 (Gate H).
 
 ### Phase 18 — Controlled Vehicle Validation and Final Handover
@@ -416,7 +417,7 @@ Accordingly, validation is **progressive and evidence-driven**: passing laptop t
 5. **Integration / System Tests:** `TEST-ACC-VEH-01` (normal start, unknown/inactive/liveness denial, `forklift_running`, independent expiry, parallel override under approved procedure).
 6. **Negative Tests:** Unauthorized/spoofed/inactive start attempts on vehicle.
 7. **Failure & Recovery Tests:** Comm loss, post-start failure non-interruption, power-mgmt auto-restart under approved test plan.
-8. **Security & Safety Tests:** Verify all `SAFETY-001`–`012` invariants and OEM interlock preservation on the target forklift.
+8. **Security & Safety Tests:** Verify all `SAFETY-001`–`015` invariants and OEM interlock preservation on the target forklift.
 9. **Expected Results:** All controlled vehicle test procedures pass with zero critical defects.
 10. **Required Evidence:** Signed Vehicle Validation Report, Maintenance & Recovery Runbooks, Final Release Record.
 11. **Entry Criteria:** Gate H `GO`.
@@ -505,20 +506,25 @@ Accordingly, validation is **progressive and evidence-driven**: passing laptop t
 
 ## Section 10 — Critical Industrial Safety Validation
 
-| ID | Hazard / Failure Scenario | Required System Behavior | Test Setup & Procedure | Expected Result & Evidence | Pass/Fail & Reviewer | Scope |
+*(Aligned 1:1 with the 15 authoritative safety rules `SAFETY-001` through `SAFETY-015` in `AGENTS.md`. Executable Python tests do not exist yet in the Phase 0 documentation baseline and are marked `Pending Phase 1–10 implementation`.)*
+
+| Safety ID | Hazard / Failure Scenario | Required System Behavior | Test Case (`Test Name`) | Test Setup, Procedure & Expected Result | Evidence & Pass/Fail Criteria | Reviewer & Scope |
 |---|---|---|---|---|---|---|
-| `SAFETY-001` | Controller loss, expiry, comm failure, or RPi crash while forklift is running | Controller gates new start only; NEVER stops running forklift | Run bench/sim in `RUNNING`, inject Pi `kill -9`, comm unplug, and TTL expiry | Running state stays uninterrupted; bench trace & logs | Zero shutdown pulse = PASS; Ind. Safety + Agent 6 | Bench & Vehicle |
-| `SAFETY-002` | RPi crashes/disconnects immediately after `AUTHORIZED` before crank | Controller independently enforces `ttl_s` without RPi | Grant `AUTHORIZED`, unplug RPi before TTL, wait > `ttl_s`, attempt crank | Controller rejects crank (`CTL_002`); timer scope/log | Late crank rejected = PASS; Ind. Safety + Agent 6 | Bench & Vehicle |
-| `SAFETY-003` | Start/verification triggered while `forklift_running == RUNNING` | Ignore new verification requests & block duplicate auth | Set `forklift_running = RUNNING`, trigger start request / API | `RUN_001` logged; 0 new sessions or start commands | 0 new auths = PASS; Agent 4 + Safety | Sim, Bench, Vehicle |
-| `SAFETY-004` | `forklift_running` signal disconnected, invalid, or oscillating | Enter `RUNNING_STATE_UNKNOWN`; never grant new start; never stop running | Disconnect/oscillate running-state bench input, attempt start | `RUN_002` logged; new start denied; no shutdown | 0 new auths & 0 shutdowns = PASS; Agent 6 + Safety | Bench & Vehicle |
-| `SAFETY-005` | App crash, DB error, controller loss, or low-batt shutdown mid-operation | No software/power event interrupts an already-running forklift | Trigger DB lock, app crash, and `PWR_002` while `RUNNING` | Running state unaffected; `SystemEvent` logged | Running uninterrupted = PASS; Agent 6 + Safety | Bench & Vehicle |
-| `SAFETY-006` | Camera, AI model, DB, or controller fault before start | Fail-closed: deny all new normal start authorizations | Inject each fault in `IDLE`/`CAPTURING`, attempt start | `ERROR` state; 0 start permissions issued | 0 starts on fault = PASS; Agent 7 + Safety | Sim, Bench, Vehicle |
-| `SAFETY-007` | OEM seat, seatbelt, neutral-start, or e-stop interlock opened | OEM safety systems remain in circuit and block start/operation | Open each OEM interlock on approved bench/vehicle test | OEM circuit prevents start even if ForkliftGuard `AUTHORIZED` | OEM blocks start = PASS; OEM + Safety | Bench & Vehicle |
-| `SAFETY-008` | Supervisor emergency override key turned | Parallel with controller only; skips ONLY face check; OEM safety intact | Turn override key with Pi off & OEM interlock open vs closed | Starts ONLY when OEM interlocks closed; logged | OEM still enforced + logged = PASS; OEM + Safety | Bench & Vehicle |
-| `SAFETY-009` | Direct RPi GPIO to high-current starter/ignition check | RPi GPIO never directly switches starter/ignition circuits | Inspect schematics, BOM, and code static checks | Complete galvanic/controller isolation verified | 0 direct GPIO wiring = PASS; Electrical Eng | Design, Bench, Vehicle |
-| `SAFETY-010` | Ordinary user/API calls `POST /api/authentication/start` in `vehicle_prod` | External auth-start API disabled/omitted in `vehicle_prod` | Boot `vehicle_prod` build (with/without dev env vars), `POST` endpoint | HTTP `404`/`405`; 0 sessions created | Route unreachable = PASS; Cybersecurity + Agent 4 | Software & Pi |
-| `SAFETY-011` | Low-battery safe shutdown followed by stable power restoration | Power-mgmt hardware auto-restarts RPi; old auth never reused | Drain to `PWR_002` shutdown, restore stable power, inspect boot | Hardware restarts RPi -> `IDLE` (no stale auth reuse) | Auto-restart + 0 stale auth = PASS; Embedded Eng | Bench & Vehicle |
-| `SAFETY-012` | Auth consumed -> verification system subsequently fails | Consumed authorization is NOT revoked while running | Consume auth (`RUNNING`), fail camera/DB/app | No revocation command sent; forklift stays running | 0 revocations while running = PASS; Agent 6 + Safety | Sim, Bench, Vehicle |
+| `SAFETY-001` | Controller loss, expiry, comm failure, or RPi crash while forklift is running | Controller gates new start only; NEVER stops running forklift | `TEST-SAFE-001` (`test_safety_001_controller_start_only_no_running_stop`) | Run sim/bench in `RUNNING`; inject Pi `kill -9`, comm unplug, and TTL expiry -> running state stays uninterrupted | Zero shutdown pulse & logs = PASS; Ind. Safety + Agent 6 (Sim, Bench, Vehicle) |
+| `SAFETY-002` | RPi crashes/disconnects immediately after `AUTHORIZED` before crank | Controller independently enforces `ttl_s` without RPi | `TEST-SAFE-002` (`test_safety_002_controller_independent_expiry`) | Grant `AUTHORIZED`, unplug RPi before TTL, wait > `ttl_s`, attempt crank -> controller rejects crank (`CTL_002`) | Late crank rejected & timer log = PASS; Ind. Safety + Agent 6 (Bench, Vehicle) |
+| `SAFETY-003` | Start/verification triggered while `forklift_running == RUNNING` | Ignore new verification requests & block duplicate auth | `TEST-SAFE-003` (`test_safety_003_ignore_auth_while_running`) | Set `forklift_running = RUNNING`, trigger start request/API -> `RUN_001` logged, 0 new sessions | 0 new auths = PASS; Agent 4 + Safety (Sim, Bench, Vehicle) |
+| `SAFETY-004` | `forklift_running` signal disconnected, invalid, or oscillating | Enter `RUNNING_STATE_UNKNOWN`; never grant new start; never stop running | `TEST-SAFE-004` (`test_safety_004_unknown_running_state_denies_start`) | Disconnect/oscillate running-state input, attempt start -> `RUN_002` logged, new start denied, no shutdown | 0 new auths & 0 shutdowns = PASS; Agent 6 + Safety (Bench, Vehicle) |
+| `SAFETY-005` | Auth consumed (`RUNNING`) -> RPi or auth service subsequently fails | Consumed authorization is NOT revoked while running | `TEST-SAFE-005` (`test_safety_005_consumed_auth_not_revoked_on_failure`) | Consume auth (`RUNNING`), fail camera/DB/app -> no revocation command sent; forklift stays running | 0 revocations while running = PASS; Agent 6 + Safety (Sim, Bench, Vehicle) |
+| `SAFETY-006` | Camera, AI model, DB, auth, or controller fault before start | Fail-closed: deny all new normal start authorizations | `TEST-SAFE-006` (`test_safety_006_fail_closed_on_critical_fault`) | Inject each fault in `IDLE`/`CAPTURING`, attempt start -> `ERROR` state, 0 start permissions issued | 0 starts on fault = PASS; Agent 7 + Safety (Sim, Bench, Vehicle) |
+| `SAFETY-007` | Track changes or face lost between recognition and liveness | Recognition & liveness must use same `track_id` & session; loss/swap invalidates | `TEST-SAFE-007` (`test_safety_007_same_track_recognition_liveness_binding`) | Swap face or drop track > tolerance mid-session -> evidence invalidated, verification restarted, no auth | 0 cross-track auths = PASS; Agent 2 + Agent 7 (Sim, Bench) |
+| `SAFETY-008` | OEM e-stop, seat, presence, parking-brake, or neutral-start interlock opened | OEM safety systems remain in circuit and are never bypassed | `TEST-SAFE-008` (`test_safety_008_oem_interlocks_never_bypassed`) | Open each OEM interlock on bench/vehicle -> OEM circuit blocks start even if ForkliftGuard `AUTHORIZED` | OEM blocks start = PASS; OEM + Safety (Bench, Vehicle) |
+| `SAFETY-009` | Direct RPi GPIO to high-current starter/ignition check | RPi GPIO never directly switches starter/ignition circuits | `TEST-SAFE-009` (`test_safety_009_no_direct_gpio_high_current_switching`) | Inspect schematics, BOM, and static code checks -> complete galvanic/controller isolation verified | 0 direct GPIO wiring = PASS; Electrical Eng (Design, Bench, Vehicle) |
+| `SAFETY-010` | Ordinary user/API calls `POST /api/authentication/start` in `vehicle_prod` | External auth-start API disabled/omitted in `vehicle_prod` | `TEST-SAFE-010` (`test_safety_010_vehicle_prod_auth_start_api_disabled`) | Boot `vehicle_prod` build (with/without dev env vars), `POST` endpoint -> HTTP `404`/`405`, 0 sessions | Route unreachable = PASS; Cybersecurity + Agent 4 (Software, Pi) |
+| `SAFETY-011` | Supervisor emergency override key turned | Parallel with controller only; skips ONLY face check; OEM interlocks intact | `TEST-SAFE-011` (`test_safety_011_parallel_supervisor_override_preserves_oem`) | Turn override key with Pi off & OEM interlock open vs closed -> starts ONLY when OEM closed; logged | OEM enforced + logged = PASS; OEM + Safety (Bench, Vehicle) |
+| `SAFETY-012` | Low-battery safe shutdown followed by stable power restoration | Power-mgmt hardware auto-restarts RPi; old auth never reused | `TEST-SAFE-012` (`test_safety_012_power_recovery_no_stale_auth`) | Drain to `PWR_002` shutdown, restore stable power -> hardware restarts RPi to `IDLE`, 0 stale auth | Auto-restart + 0 stale auth = PASS; Embedded Eng (Bench, Vehicle) |
+| `SAFETY-013` | Attempted vehicle modification or test without Gate H approvals | No real vehicle tests/mods without OEM, electrical, and safety approvals | `TEST-SAFE-013` (`test_safety_013_no_unauthorized_vehicle_testing`) | Audit Gate H dossier before any Env D activity -> written OEM/electrical/safety sign-offs present | Signed Gate H dossier = PASS; Agent 8 + OEM (Governance) |
+| `SAFETY-014` | Test or metric reported as passing without retained execution evidence | No fabricated validation; every pass requires retained logs/artifacts | `TEST-SAFE-014` (`test_safety_014_no_fabricated_validation_evidence`) | Audit Section 18 test records -> every `Pass` status has attached command output/logs/reviewer sign-off | 100% evidence-backed passes = PASS; Agent 7 + Agent 8 (Governance) |
+| `SAFETY-015` | Unsafe design, race condition, or invariant violation discovered | Stop-work authority: halt affected scope and raise `SAFETY BLOCKER` | `TEST-SAFE-015` (`test_safety_015_stop_work_authority_on_safety_blocker`) | Inject safety defect in review/audit -> affected phase transitions to `BLOCKED` until resolved & re-reviewed | `BLOCKED` enforced until cleared = PASS; Agent 0 + Agent 8 (Governance) |
 
 ---
 
@@ -535,7 +541,7 @@ Accordingly, validation is **progressive and evidence-driven**: passing laptop t
 
 - **API (`TEST-UNIT-API-01`, `TEST-SEC-012`):** Valid/invalid/malformed payloads (`422`), unauthenticated (`401`)/unauthorized (`403`), repeated requests & rate limiting, session ownership, error responses, and **verification that `POST /api/authentication/start` is disabled (`404`/`405`) in `vehicle_prod`**.
 - **Dashboard (`TEST-INT-DASH-01`):** Operator creation, activation/deactivation, guided enrollment, deletion per retention policy, auth history, denial reasons, live health/diagnostics, and unauthorized admin access rejection.
-- **Database (`TEST-UNIT-DB-01`, `TEST-INT-006`):** Persistence across reboots, WAL restart recovery, ACID transaction integrity, duplicate/FK constraints, corrupted DB handling (`DB_002`), missing templates, encrypted backup/restore, access control (`0600`), and **verification that raw face images are NOT retained indefinitely by default**.
+- **Database (`TEST-UNIT-DB-01`, `TEST-INT-006`):** Persistence across reboots, WAL + `PRAGMA synchronous=FULL;` durability verification, restart recovery, ACID transaction integrity, duplicate/FK constraints, corrupted DB handling (`DB_002`), missing templates, encrypted backup/restore, access control (`0600`), and **verification that raw face images are NOT retained indefinitely by default**.
 
 ---
 
@@ -690,7 +696,7 @@ Each gate requires `Entry Criteria`, `Required Evidence`, `Approvals`, `Zero Blo
 | `OVD-05` | `forklift_running` electrical specs & fault behavior | Consumption & safety locking | Industrial Eng / OEM | Schematic & HIL test | Gate G / H | `TBD` |
 | `OVD-06` | RPi thermal, CPU, RAM, startup & recovery limits | Sustained edge reliability | Embedded / RPi Eng | Phase 14/15 benchmark | Gate F | `TBD` |
 | `OVD-07` | Power-mgmt restart & backup battery capacity | Weekend drain & clean recovery | Embedded / Elec Eng | Bench discharge & `FT-12` | Gate F / G | `TBD` |
-| `OVD-08` | Electric forklift compatibility | Traction-enable vs starter circuit | Industrial Eng / OEM | OEM study (`DEC-017`) | Gate H | `TBD` |
+| `OVD-08` | Electric forklift compatibility | Traction-enable vs starter circuit | Industrial Eng / OEM | OEM study (`FG-DEC-029`) | Gate H | `TBD` |
 | `OVD-09` | Post-start driver-change requirements | v1.0 known limitation ("Proposed, to be confirmed") | Product / Safety | Risk & policy sign-off | Gate H | `TBD` |
 | `OVD-10` | Biometric retention/deletion & OEM/override procedures | Legal & operational compliance | Legal / Safety / OEM | Policy & test procedure | Gate H / I | `TBD` |
 
@@ -705,7 +711,7 @@ Each gate requires `Entry Criteria`, `Required Evidence`, `Approvals`, `Zero Blo
 - [ ] Recognition (full gallery, `Inactive` denied) and liveness (same `track_id`/frames) validated.
 - [ ] Authorization FSM (`DENIED` vs `EXPIRED`) and all 13 conditions verified.
 - [ ] Controller independent expiry and `forklift_running` 5-state behavior verified on bench.
-- [ ] All 12 `SAFETY-001`–`012` invariants verified without stopping a running forklift.
+- [ ] All 15 `SAFETY-001`–`015` invariants verified without stopping a running forklift.
 - [ ] `POST /api/authentication/start` verified disabled in `vehicle_prod`.
 - [ ] SQLite WAL integrity, backup/restore, and zero raw-image retention verified.
 - [ ] Air-gapped offline operation verified.
