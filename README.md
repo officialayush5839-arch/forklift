@@ -236,6 +236,12 @@ forklift/
     ├── TESTING_AND_VALIDATION.md    # Testing and validation strategy (v1.0.5)
     ├── DECISIONS.md                 # Decision Register (v1.0.6)
     ├── GATE_A_REVIEW_PACKAGE.md
+    ├── GATE_A_APPROVAL_PACKAGE.md
+    ├── MASTER_APPROVAL_REGISTER.md
+    ├── PHASE_AUTHORIZATION_REGISTER.md
+    ├── APPROVAL_WORKFLOW.md
+    ├── APPROVAL_REGISTER_AUDIT.md
+    ├── APPROVAL_REGISTER_CHANGELOG.md
     ├── PH00_CHANGE_REGISTER.md
     ├── PH00_EXECUTION_REPORT.md
     ├── PH00_FINAL_VERIFICATION.md
@@ -259,6 +265,12 @@ forklift/
 | [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | 19-phase sequence, tasks, agent ownership, and exit gates | Project team and orchestrator |
 | [docs/TESTING_AND_VALIDATION.md](docs/TESTING_AND_VALIDATION.md) | Testing levels, safety invariants, and acceptance gates | QA and verification reviewers |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Established, proposed, open, and blocked engineering decisions | All engineering and safety roles |
+| [docs/MASTER_APPROVAL_REGISTER.md](docs/MASTER_APPROVAL_REGISTER.md) | Master 7-column approval ledger (`87` governance, decision, safety, and phase records; `0 APPROVED`) | Approvers and auditors |
+| [docs/GATE_A_APPROVAL_PACKAGE.md](docs/GATE_A_APPROVAL_PACKAGE.md) | Formal 20-row Gate A (`PH-00`) human approval checklist (`PENDING HUMAN APPROVAL`) | Gate A human reviewers |
+| [docs/PHASE_AUTHORIZATION_REGISTER.md](docs/PHASE_AUTHORIZATION_REGISTER.md) | Phase entry/exit authorization matrix for `PH-00`–`PH-18` (`PH-01`–`18` not authorized) | Program & safety authorities |
+| [docs/APPROVAL_WORKFLOW.md](docs/APPROVAL_WORKFLOW.md) | Standard human approval workflow and `APR-*` sign-off template | All approvers and reviewers |
+| [docs/APPROVAL_REGISTER_AUDIT.md](docs/APPROVAL_REGISTER_AUDIT.md) | Independent adversarial audit of the approval & phase-authorization suite | Governance & release auditors |
+| [docs/APPROVAL_REGISTER_CHANGELOG.md](docs/APPROVAL_REGISTER_CHANGELOG.md) | Dated append-only history of approval register updates | Governance & release auditors |
 | [AGENTS.md](AGENTS.md) | Agent roles, module ownership, handoff format, and safety rules | Contributors and coding agents |
 
 ---
