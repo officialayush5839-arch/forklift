@@ -84,7 +84,9 @@ def redact_value(value: Any, key_hint: str | None = None) -> Any:
         return redact_text(value)
     if isinstance(value, BaseException):
         return redact_text(str(value))
-    return value
+    if isinstance(value, (type(None), bool, int, float)):
+        return value
+    return redact_text(str(value))
 
 
 class RedactingFilter(logging.Filter):
@@ -133,31 +135,45 @@ class StructuredJsonFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         # Ensure exc_info cannot be appended raw even if filter was bypassed.
-        redacted_exc = getattr(record, "redacted_exception", None)
-        if record.exc_info and record.exc_info[1] is not None:
-            redacted_exc = redact_text("".join(traceback.format_exception(*record.exc_info)))
-            record.exc_info = None
-            record.exc_text = None
+        try:
+            redacted_exc = getattr(record, "redacted_exception", None)
+            if record.exc_info and record.exc_info[1] is not None:
+                redacted_exc = redact_text("".join(traceback.format_exception(*record.exc_info)))
+                record.exc_info = None
+                record.exc_text = None
 
-        metadata: dict[str, Any] = {}
-        for attr_name, attr_val in record.__dict__.items():
-            if attr_name not in _RESERVED_LOG_RECORD_ATTRS:
-                metadata[attr_name] = redact_value(attr_val, key_hint=attr_name)
+            metadata: dict[str, Any] = {}
+            for attr_name, attr_val in record.__dict__.items():
+                if attr_name not in _RESERVED_LOG_RECORD_ATTRS:
+                    metadata[attr_name] = redact_value(attr_val, key_hint=attr_name)
 
-        payload: dict[str, Any] = {
-            "event_id": getattr(record, "event_id", str(uuid.uuid4())),
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "component": getattr(record, "component", record.name),
-            "event_type": getattr(record, "event_type", "SystemEvent"),
-            "severity": record.levelname,
-            "reason_code": getattr(record, "reason_code", None),
-            "software_version": getattr(record, "software_version", "0.1.0"),
-            "message": redact_text(record.getMessage()),
-            "metadata": metadata,
-        }
-        if redacted_exc is not None:
-            payload["exception"] = redacted_exc
-        return json.dumps(payload, default=str)
+            payload: dict[str, Any] = {
+                "event_id": getattr(record, "event_id", str(uuid.uuid4())),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "component": getattr(record, "component", record.name),
+                "event_type": getattr(record, "event_type", "SystemEvent"),
+                "severity": record.levelname,
+                "reason_code": getattr(record, "reason_code", None),
+                "software_version": getattr(record, "software_version", "0.1.0"),
+                "message": redact_text(record.getMessage()),
+                "metadata": metadata,
+            }
+            if redacted_exc is not None:
+                payload["exception"] = redacted_exc
+            return json.dumps(payload, default=str)
+        except Exception:
+            fallback = {
+                "event_id": str(getattr(record, "event_id", uuid.uuid4())),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "component": str(getattr(record, "component", "MOD-MON")),
+                "event_type": "SystemEvent",
+                "severity": "ERROR",
+                "reason_code": "LOG_FMT_ERR",
+                "software_version": str(getattr(record, "software_version", "0.1.0")),
+                "message": f"Log formatting failed {REDACTED}",
+                "metadata": {},
+            }
+            return json.dumps(fallback)
 
 
 def configure_logging(

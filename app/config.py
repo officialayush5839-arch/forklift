@@ -28,6 +28,11 @@ class AppSettings(BaseSettings):
     db_path: str = "./data/fg.db"
     models_dir: str = "./models"
     camera_source: int | str = 0
+    camera_width: int | None = None
+    camera_height: int | None = None
+    camera_fps: int | None = None
+    camera_read_timeout_ms: int = 1000
+    camera_stale_frame_limit: int = 3
     log_level: LogLevel = "INFO"
     api_host: str = "127.0.0.1"
     api_port: int = 8000
@@ -53,6 +58,27 @@ class AppSettings(BaseSettings):
     def _validate_timeout(cls, value: float) -> float:
         if value <= 0:
             raise ValueError("health_timeout_s must be greater than 0")
+        return value
+
+    @field_validator("camera_width", "camera_height", "camera_fps")
+    @classmethod
+    def _validate_optional_camera_dim(cls, value: int | None) -> int | None:
+        if value is not None and value <= 0:
+            raise ValueError("optional camera dimension/fps must be > 0 when set")
+        return value
+
+    @field_validator("camera_read_timeout_ms")
+    @classmethod
+    def _validate_cam_timeout(cls, value: int) -> int:
+        if value <= 0:
+            raise ValueError("camera_read_timeout_ms must be > 0")
+        return value
+
+    @field_validator("camera_stale_frame_limit")
+    @classmethod
+    def _validate_stale_limit(cls, value: int) -> int:
+        if value < 2:
+            raise ValueError("camera_stale_frame_limit must be >= 2")
         return value
 
     @model_validator(mode="after")

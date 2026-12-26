@@ -1,6 +1,7 @@
 """FastAPI application foundation, lifecycle, and /api/health endpoint (PH-02)."""
 
 import sqlite3
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -53,6 +54,9 @@ def create_app(
     )
     logger = get_logger("MOD-APP", software_version=resolved_settings.app_version)
     health_hook: DatabaseHealthHook = db_health_hook or check_sqlite_health
+    # Bound concurrent health-check worker threads so abandoned timed-out threads
+    # cannot accumulate unboundedly under repeated /api/health requests.
+    health_thread_gate = threading.Semaphore(2)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -91,12 +95,36 @@ def create_app(
     @app.get("/api/health")
     async def get_health() -> JSONResponse:
         db_ok = False
+        acquired = health_thread_gate.acquire(blocking=False)
+        if not acquired:
+            logger.warning(
+                "Database health check rejected due to in-flight timeout",
+                extra={"event_type": "SystemEvent", "reason_code": "DB_001"},
+            )
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "status": "error",
+                    "db_ok": False,
+                    "version": resolved_settings.app_version,
+                    "reason_code": "DB_001",
+                },
+            )
+
+        def _guarded_health_hook(db_path: str, timeout_s: float) -> bool:
+            try:
+                return health_hook(db_path, timeout_s)
+            finally:
+                health_thread_gate.release()
+
         try:
-            # Note: anyio.fail_after cancels the awaiting coroutine if timeout_s
-            # elapses; SQLite's own timeout/busy_timeout bounds the worker thread.
+            # Note: abandon_on_cancel=True cancels the awaiting coroutine at
+            # timeout_s without forcibly killing the OS thread; SQLite's own
+            # timeout/PRAGMA busy_timeout bounds the underlying thread, and
+            # health_thread_gate prevents unbounded thread accumulation.
             with anyio.fail_after(resolved_settings.health_timeout_s):
                 db_ok = await anyio.to_thread.run_sync(
-                    health_hook,
+                    _guarded_health_hook,
                     resolved_settings.db_path,
                     resolved_settings.health_timeout_s,
                     abandon_on_cancel=True,
