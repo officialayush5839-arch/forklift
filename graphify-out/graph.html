@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>graphify - graphify-out/graph.html</title>
+<script src="https://unpkg.com/vis-network@9.1.6/standalone/umd/vis-network.min.js"
+        integrity="sha384-Ux6phic9PEHJ38YtrijhkzyJ8yQlH8i/+buBR8s3mAZOJrP1gwyvAcIYl3GWtpX1"
+        crossorigin="anonymous"></script>
+<style>
+  :root {
+    --bg: #0f0f1a; --panel: #1a1a2e; --border: #2a2a4e; --input-border: #3a3a5e;
+    --text: #e0e0e0; --text-2: #aaa; --text-3: #ccc; --muted: #555; --count: #666;
+    --neighbor-border: #333; --node-label: #ffffff;
+  }
+  [data-theme="light"] {
+    --bg: #ffffff; --panel: #f8f9fa; --border: #d9dee5; --input-border: #c3cad4;
+    --text: #222222; --text-2: #666666; --text-3: #333333; --muted: #888888; --count: #777777;
+    --neighbor-border: #ccc; --node-label: #222222;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; display: flex; height: 100vh; overflow: hidden; }
+  #graph { flex: 1; }
+  #sidebar { width: 280px; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+  #search-wrap { padding: 12px; border-bottom: 1px solid var(--border); }
+  #search { width: 100%; background: var(--bg); border: 1px solid var(--input-border); color: var(--text); padding: 7px 10px; border-radius: 6px; font-size: 13px; outline: none; }
+  #search:focus { border-color: #4E79A7; }
+  #search-results { max-height: 140px; overflow-y: auto; padding: 4px 12px; border-bottom: 1px solid var(--border); display: none; }
+  .search-item { padding: 4px 6px; cursor: pointer; border-radius: 4px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .search-item:hover { background: var(--border); }
+  #info-panel { padding: 14px; border-bottom: 1px solid var(--border); min-height: 140px; }
+  #info-panel h3 { font-size: 13px; color: var(--text-2); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+  #info-content { font-size: 13px; color: var(--text-3); line-height: 1.6; }
+  #info-content .field { margin-bottom: 5px; }
+  #info-content .field b { color: var(--text); }
+  #info-content .empty { color: var(--muted); font-style: italic; }
+  .neighbor-link { display: block; padding: 2px 6px; margin: 2px 0; border-radius: 3px; cursor: pointer; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid var(--neighbor-border); }
+  .neighbor-link:hover { background: var(--border); }
+  #neighbors-list { max-height: 160px; overflow-y: auto; margin-top: 4px; }
+  #legend-wrap { flex: 1; overflow-y: auto; padding: 12px; }
+  #legend-wrap h3 { font-size: 13px; color: var(--text-2); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .legend-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; border-radius: 4px; font-size: 12px; }
+  .legend-item:hover { background: var(--border); padding-left: 4px; }
+  .legend-item.dimmed { opacity: 0.35; }
+  #legend.grouped .legend-grip { display: none; }
+  #legend summary { cursor: pointer; padding: 5px 0; font-size: 12px; overflow-wrap: anywhere; }
+  #legend summary input { vertical-align: middle; margin-right: 6px; }
+  #legend details .legend-item { margin-left: 12px; }
+  .legend-grouping { display: block; font-size: 12px; cursor: pointer; margin-bottom: 8px; }
+  .legend-grip { cursor: grab; color: inherit; background: transparent; border: 0; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .legend-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .legend-count { color: var(--count); font-size: 11px; }
+  #stats { padding: 10px 14px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+  #legend-controls { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 4px 0; }
+  #legend-controls label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; color: var(--text-2); user-select: none; }
+  #legend-controls label:hover { color: var(--text); }
+  .legend-cb, #select-all-cb, #hulls-cb { appearance: none; -webkit-appearance: none; width: 14px; height: 14px; border: 1.5px solid var(--input-border); border-radius: 3px; background: var(--bg); cursor: pointer; position: relative; flex-shrink: 0; }
+  .legend-cb:checked, #select-all-cb:checked, #hulls-cb:checked { background: #4E79A7; border-color: #4E79A7; }
+  .legend-cb:checked::after, #select-all-cb:checked::after, #hulls-cb:checked::after { content: ''; position: absolute; left: 3.5px; top: 1px; width: 4px; height: 7px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  #select-all-cb:indeterminate { background: #4E79A7; border-color: #4E79A7; }
+  #select-all-cb:indeterminate::after { content: ''; position: absolute; left: 2px; top: 5px; width: 8px; height: 2px; background: #fff; border: none; transform: none; }
+  #theme-wrap { display: flex; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  #theme-wrap button { flex: 1; background: var(--bg); color: var(--text-2); border: 1px solid var(--input-border); border-radius: 4px; padding: 3px 0; font-size: 11px; cursor: pointer; }
+  #theme-wrap button:hover { color: var(--text); }
+  #theme-wrap button[aria-pressed="true"] { background: #4E79A7; border-color: #4E79A7; color: #fff; }
+</style>
+<script id="graphify-theme-init">
+// Apply the saved theme before first paint (#3894). No saved choice keeps the
+// historical dark look; "system" follows prefers-color-scheme.
+(function () {
+  var pref = null;
+  try { pref = localStorage.getItem('graphify-theme'); } catch (e) {}
+  var t = pref === 'light' ? 'light'
+    : pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light'
+    : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+</head>
+<body>
+<div id="graph"></div>
+<div id="sidebar">
+  <div id="theme-wrap" role="group" aria-label="Theme">
+    <button type="button" data-theme-choice="light">Light</button>
+    <button type="button" data-theme-choice="dark">Dark</button>
+    <button type="button" data-theme-choice="system">System</button>
+  </div>
+  <div id="search-wrap">
+    <input id="search" type="text" placeholder="Search nodes..." autocomplete="off">
+    <div id="search-results"></div>
+  </div>
+  <div id="info-panel">
+    <h3>Node Info</h3>
+    <div id="info-content"><span class="empty">Click a node to inspect it</span></div>
+  </div>
+  <div id="legend-wrap">
+    <h3>Communities</h3>
+    <div id="legend-controls">
+      <label><input type="checkbox" id="select-all-cb" checked onchange="toggleAllCommunities(!this.checked)">Select All</label>
+      <label><input type="checkbox" id="hulls-cb" checked onchange="toggleHulls(this.checked)">Hulls</label>
+    </div>
+    <div id="legend"></div>
+  </div>
+  <div id="stats">129 nodes &middot; 73 edges &middot; 62 communities</div>
+</div>
+<script>
+
+function enableLegendGrouping(legend, setVisibility) {
+  function prefix(row) {
+    const label = row.querySelector('.legend-label').textContent.trim();
+    const words = label.split(/\s+/, 2);
+    return words.length < 2 || /^Community \d+$/.test(label) ? '' : words[0];
+  }
+  const counts = new Map();
+  for (const row of legend.children) {
+    const key = prefix(row);
+    if (key) counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  if (![...counts.values()].some(count => count > 1)) return;
+
+  const label = document.createElement('label');
+  label.className = 'legend-grouping';
+  const toggle = document.createElement('input');
+  toggle.type = 'checkbox';
+  label.append(toggle, ' Group by first word');
+  legend.before(label);
+  let flatOrder;
+  toggle.addEventListener('change', () => {
+    legend.classList.toggle('grouped', toggle.checked);
+    if (!toggle.checked) {
+      legend.replaceChildren(...flatOrder);
+      return;
+    }
+    // Snapshot the current drag order. Grouping never writes to local storage.
+    flatOrder = Array.from(legend.children);
+    const groups = new Map();
+    for (const row of flatOrder) {
+      const key = prefix(row);
+      if (!key || counts.get(key) < 2) continue;
+      if (!groups.has(key)) {
+        const group = document.createElement('details');
+        group.open = true;
+        const summary = document.createElement('summary');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.setAttribute('aria-label', 'Show communities starting with ' + key);
+        checkbox.addEventListener('change', () => {
+          setVisibility(!checkbox.checked, group);
+        });
+        summary.append(checkbox, key + ' (' + counts.get(key) + ')');
+        group.append(summary);
+        row.before(group);
+        groups.set(key, group);
+      }
+      groups.get(key).append(row);
+    }
+    syncLegendGroups();
+  });
+}
+
+function syncLegendGroups() {
+  for (const group of document.querySelectorAll('#legend details')) {
+    const checkbox = group.querySelector('summary input');
+    const total = group.querySelectorAll('.legend-cb').length;
+    const visible = group.querySelectorAll('.legend-cb:checked').length;
+    checkbox.checked = visible === total;
+    checkbox.indeterminate = visible > 0 && visible < total;
+  }
+}
+
+function enableLegendReordering(legend) {
+  const rows = Array.from(legend.children);
+  const key = 'graphify-legend-order:' + location.pathname;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(saved)) {
+      const remaining = new Map(rows.map(row => [row.dataset.community, row]));
+      for (const id of saved) {
+        if (remaining.has(id)) { legend.append(remaining.get(id)); remaining.delete(id); }
+      }
+      for (const row of remaining.values()) legend.append(row);
+    }
+  } catch (_) { /* Storage is optional for local HTML files. */ }
+  function move(row, before) {
+    legend.insertBefore(row, before);
+    const ids = Array.from(legend.children, item => item.dataset.community);
+    try { localStorage.setItem(key, JSON.stringify(ids)); } catch (_) {}
+  }
+  let dragged = null;
+  for (const row of rows) {
+    const grip = document.createElement('button');
+    grip.type = 'button';
+    grip.className = 'legend-grip';
+    grip.title = 'Drag to reorder, or use the up and down arrow keys';
+    grip.setAttribute('aria-label', 'Move ' + row.querySelector('.legend-label').textContent);
+    grip.textContent = '↕';
+    grip.draggable = true;
+    grip.addEventListener('click', event => event.stopPropagation());
+    grip.addEventListener('keydown', event => {
+      const up = event.key === 'ArrowUp', down = event.key === 'ArrowDown';
+      if (!up && !down) return;
+      event.preventDefault();
+      if (up && row.previousElementSibling) move(row, row.previousElementSibling);
+      if (down && row.nextElementSibling) move(row, row.nextElementSibling.nextElementSibling);
+      grip.focus();
+    });
+    grip.addEventListener('dragstart', event => {
+      dragged = row;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', row.dataset.community);
+    });
+    grip.addEventListener('dragend', () => { dragged = null; });
+    row.addEventListener('dragover', event => { if (dragged) event.preventDefault(); });
+    row.addEventListener('drop', event => {
+      if (!dragged || dragged === row) return;
+      event.preventDefault();
+      const rect = row.getBoundingClientRect();
+      move(dragged, event.clientY < rect.top + rect.height / 2 ? row : row.nextElementSibling);
+      dragged = null;
+    });
+    row.prepend(grip);
+  }
+}
+
+const RAW_NODES = [{"id": "docs_final_documentation_audit_document", "label": "FINAL_DOCUMENTATION_AUDIT.md", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "FINAL_DOCUMENTATION_AUDIT.md", "community": 0, "community_name": "Documentation Baseline & Audit", "source_file": "docs/FINAL_DOCUMENTATION_AUDIT.md", "file_type": "document", "degree": 2}, {"id": "agents_document", "label": "AGENTS.md (v1.0.1)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 40.0, "font": {"size": 12, "color": "#ffffff"}, "title": "AGENTS.md (v1.0.1)", "community": 0, "community_name": "Documentation Baseline & Audit", "source_file": "AGENTS.md", "file_type": "document", "degree": 8}, {"id": "docs_final_documentation_audit_low_002", "label": "LOW-002 (Missing LICENSE File)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "LOW-002 (Missing LICENSE File)", "community": 0, "community_name": "Documentation Baseline & Audit", "source_file": "docs/FINAL_DOCUMENTATION_AUDIT.md", "file_type": "concept", "degree": 1}, {"id": "agents_decisions_ref", "label": "docs/DECISIONS.md (v1.0.1)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "docs/DECISIONS.md (v1.0.1)", "community": 0, "community_name": "Documentation Baseline & Audit", "source_file": "AGENTS.md", "file_type": "document", "degree": 1}, {"id": "agents_implementation_plan_ref", "label": "docs/IMPLEMENTATION_PLAN.md (v1.0.1)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "docs/IMPLEMENTATION_PLAN.md (v1.0.1)", "community": 0, "community_name": "Documentation Baseline & Audit", "source_file": "AGENTS.md", "file_type": "document", "degree": 1}, {"id": "agents_prd_ref", "label": "docs/PRD.md (v1.2.0)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "docs/PRD.md (v1.2.0)", "community": 0, "community_name": "Documentation Baseline & Audit", "source_file": "AGENTS.md", "file_type": "document", "degree": 2}, {"id": "agents_system_architecture_ref", "label": "docs/SYSTEM_ARCHITECTURE.md (v1.1.1-provisional)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "docs/SYSTEM_ARCHITECTURE.md (v1.1.1-provisional)", "community": 0, "community_name": "Documentation Baseline & Audit", "source_file": "AGENTS.md", "file_type": "document", "degree": 2}, {"id": "agents_technical_specification_ref", "label": "docs/TECHNICAL_SPECIFICATION.md (v1.0.1)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "docs/TECHNICAL_SPECIFICATION.md (v1.0.1)", "community": 0, "community_name": "Documentation Baseline & Audit", "source_file": "AGENTS.md", "file_type": "document", "degree": 2}, {"id": "agents_testing_and_validation_ref", "label": "docs/TESTING_AND_VALIDATION.md (v1.0.1)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "docs/TESTING_AND_VALIDATION.md (v1.0.1)", "community": 0, "community_name": "Documentation Baseline & Audit", "source_file": "AGENTS.md", "file_type": "document", "degree": 1}, {"id": "readme_document", "label": "README.md (Documentation Baseline)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "README.md (Documentation Baseline)", "community": 0, "community_name": "Documentation Baseline & Audit", "source_file": "README.md", "file_type": "document", "degree": 3}, {"id": "docs_final_documentation_audit_med_001", "label": "MED-001 (ER Diagram vs. SQLite Column Delta)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "MED-001 (ER Diagram vs. SQLite Column Delta)", "community": 0, "community_name": "Documentation Baseline & Audit", "source_file": "docs/FINAL_DOCUMENTATION_AUDIT.md", "file_type": "rationale", "degree": 2}, {"id": "docs_final_documentation_audit_med_002", "label": "MED-002 (PRD FR-003 Real-Time Cross-Reference)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "MED-002 (PRD FR-003 Real-Time Cross-Reference)", "community": 0, "community_name": "Documentation Baseline & Audit", "source_file": "docs/FINAL_DOCUMENTATION_AUDIT.md", "file_type": "rationale", "degree": 1}, {"id": "readme_mod_liv", "label": "Liveness Engine (MOD-LIV)", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Liveness Engine (MOD-LIV)", "community": 11, "community_name": "Recognition & Liveness Engines", "source_file": "README.md", "file_type": "concept", "degree": 1}, {"id": "readme_mod_rec", "label": "Recognition Engine (MOD-REC)", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Recognition Engine (MOD-REC)", "community": 11, "community_name": "Recognition & Liveness Engines", "source_file": "README.md", "file_type": "concept", "degree": 2}, {"id": "readme_sface", "label": "SFace Face Recognizer Candidate", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "SFace Face Recognizer Candidate", "community": 11, "community_name": "Recognition & Liveness Engines", "source_file": "README.md", "file_type": "concept", "degree": 1}, {"id": "agents_env_d", "label": "Environment D (Controlled Vehicle Integration)", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Environment D (Controlled Vehicle Integration)", "community": 12, "community_name": "Vehicle Env D Hardware Blockers", "source_file": "AGENTS.md", "file_type": "concept", "degree": 1}, {"id": "docs_final_documentation_audit_high_003", "label": "HIGH-003 (Hardware and OEM Decisions BLOCKED)", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "HIGH-003 (Hardware and OEM Decisions BLOCKED)", "community": 12, "community_name": "Vehicle Env D Hardware Blockers", "source_file": "docs/FINAL_DOCUMENTATION_AUDIT.md", "file_type": "rationale", "degree": 1}, {"id": "readme_mod_trk", "label": "Face Tracker (MOD-TRK)", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Face Tracker (MOD-TRK)", "community": 13, "community_name": "Same-Track Binding & Tracker", "source_file": "README.md", "file_type": "concept", "degree": 1}, {"id": "agents_safety_007", "label": "SAFETY-007 (Same-Track Recognition and Liveness Binding)", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-007 (Same-Track Recognition and Liveness Binding)", "community": 13, "community_name": "Same-Track Binding & Tracker", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 1}, {"id": "docs_final_documentation_audit_gate_h", "label": "Gate H (Controlled Vehicle Integration Approvals)", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Gate H (Controlled Vehicle Integration Approvals)", "community": 14, "community_name": "Vehicle Testing Gate H", "source_file": "docs/FINAL_DOCUMENTATION_AUDIT.md", "file_type": "concept", "degree": 1}, {"id": "agents_safety_013", "label": "SAFETY-013 (No Unauthorized Vehicle Testing)", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-013 (No Unauthorized Vehicle Testing)", "community": 14, "community_name": "Vehicle Testing Gate H", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 1}, {"id": "agents_agent_0", "label": "Agent 0 (Principal Integrator / Engineering Orchestrator)", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Agent 0 (Principal Integrator / Engineering Orchestrator)", "community": 2, "community_name": "Core Auth & Orchestration", "source_file": "AGENTS.md", "file_type": "concept", "degree": 1}, {"id": "agents_agent_1", "label": "Agent 1 (Backend and Application Architecture Engineer)", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Agent 1 (Backend and Application Architecture Engineer)", "community": 2, "community_name": "Core Auth & Orchestration", "source_file": "AGENTS.md", "file_type": "concept", "degree": 1}, {"id": "agents_forkliftguard", "label": "ForkliftGuard System", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "ForkliftGuard System", "community": 2, "community_name": "Core Auth & Orchestration", "source_file": "AGENTS.md", "file_type": "concept", "degree": 3}, {"id": "agents_mod_auth", "label": "Authorization Engine (MOD-AUTH)", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 25.0, "font": {"size": 12, "color": "#ffffff"}, "title": "Authorization Engine (MOD-AUTH)", "community": 2, "community_name": "Core Auth & Orchestration", "source_file": "AGENTS.md", "file_type": "concept", "degree": 4}, {"id": "readme_forkliftguard", "label": "ForkliftGuard (README Overview)", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "ForkliftGuard (README Overview)", "community": 2, "community_name": "Core Auth & Orchestration", "source_file": "README.md", "file_type": "concept", "degree": 1}, {"id": "agents_safety_001", "label": "SAFETY-001 (Controller Gates New Start Only)", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-001 (Controller Gates New Start Only)", "community": 2, "community_name": "Core Auth & Orchestration", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 1}, {"id": "agents_safety_006", "label": "SAFETY-006 (Fail Closed for New Starts)", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-006 (Fail Closed for New Starts)", "community": 2, "community_name": "Core Auth & Orchestration", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 1}, {"id": "readme_mod_det", "label": "Face Detector (MOD-DET)", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Face Detector (MOD-DET)", "community": 25, "community_name": "YuNet Face Detection", "source_file": "README.md", "file_type": "concept", "degree": 1}, {"id": "readme_yunet", "label": "YuNet Face Detector Candidate", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "YuNet Face Detector Candidate", "community": 25, "community_name": "YuNet Face Detection", "source_file": "README.md", "file_type": "concept", "degree": 1}, {"id": "readme_mod_hal", "label": "Hardware Abstraction Layer (MOD-HAL)", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Hardware Abstraction Layer (MOD-HAL)", "community": 26, "community_name": "HAL & Ignition Simulator", "source_file": "README.md", "file_type": "concept", "degree": 1}, {"id": "readme_simulator_adapter", "label": "SimulatorAdapter (Software Ignition Simulator)", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "SimulatorAdapter (Software Ignition Simulator)", "community": 26, "community_name": "HAL & Ignition Simulator", "source_file": "README.md", "file_type": "concept", "degree": 1}, {"id": "readme_mod_repo", "label": "Database Layer (MOD-REPO)", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Database Layer (MOD-REPO)", "community": 27, "community_name": "SQLite WAL/FULL Persistence", "source_file": "README.md", "file_type": "concept", "degree": 1}, {"id": "readme_sqlite_wal", "label": "SQLite 3 (WAL Mode, synchronous=FULL)", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "SQLite 3 (WAL Mode, synchronous=FULL)", "community": 27, "community_name": "SQLite WAL/FULL Persistence", "source_file": "README.md", "file_type": "concept", "degree": 1}, {"id": "agents_agent_2", "label": "Agent 2 (Computer Vision and Face Tracking Engineer)", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Agent 2 (Computer Vision and Face Tracking Engineer)", "community": 28, "community_name": "Agent 2 Vision Role", "source_file": "AGENTS.md", "file_type": "concept", "degree": 0}, {"id": "agents_agent_3", "label": "Agent 3 (Biometric Recognition and Liveness Engineer)", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Agent 3 (Biometric Recognition and Liveness Engineer)", "community": 29, "community_name": "Agent 3 Biometrics Role", "source_file": "AGENTS.md", "file_type": "concept", "degree": 0}, {"id": "agents_agent_4", "label": "Agent 4 (Embedded Systems and Hardware Interface Engineer)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Agent 4 (Embedded Systems and Hardware Interface Engineer)", "community": 30, "community_name": "Agent 4 Embedded Role", "source_file": "AGENTS.md", "file_type": "concept", "degree": 0}, {"id": "agents_agent_5", "label": "Agent 5 (Database, API and Dashboard Engineer)", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Agent 5 (Database, API and Dashboard Engineer)", "community": 31, "community_name": "Agent 5 Database & UI Role", "source_file": "AGENTS.md", "file_type": "concept", "degree": 0}, {"id": "agents_agent_6", "label": "Agent 6 (QA, Security and Reliability Engineer)", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Agent 6 (QA, Security and Reliability Engineer)", "community": 32, "community_name": "Agent 6 QA & Security Role", "source_file": "AGENTS.md", "file_type": "concept", "degree": 0}, {"id": "agents_agent_7", "label": "Agent 7 (Independent Adversarial Verification Engineer)", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Agent 7 (Independent Adversarial Verification Engineer)", "community": 33, "community_name": "Agent 7 Adversarial Reviewer", "source_file": "AGENTS.md", "file_type": "concept", "degree": 0}, {"id": "agents_agent_8", "label": "Agent 8 (Independent Release Auditor)", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Agent 8 (Independent Release Auditor)", "community": 34, "community_name": "Agent 8 Release Auditor", "source_file": "AGENTS.md", "file_type": "concept", "degree": 0}, {"id": "agents_env_a", "label": "Environment A (Laptop Prototype)", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Environment A (Laptop Prototype)", "community": 35, "community_name": "Environment A Laptop", "source_file": "AGENTS.md", "file_type": "concept", "degree": 0}, {"id": "agents_env_b", "label": "Environment B (Raspberry Pi 5 Deployment)", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Environment B (Raspberry Pi 5 Deployment)", "community": 36, "community_name": "Environment B Raspberry Pi", "source_file": "AGENTS.md", "file_type": "concept", "degree": 0}, {"id": "agents_env_c", "label": "Environment C (Approved Hardware Bench)", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Environment C (Approved Hardware Bench)", "community": 37, "community_name": "Environment C Hardware Bench", "source_file": "AGENTS.md", "file_type": "concept", "degree": 0}, {"id": "agents_safety_002", "label": "SAFETY-002 (Independent Controller Expiry)", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-002 (Independent Controller Expiry)", "community": 38, "community_name": "Controller Expiry Invariant", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 0}, {"id": "agents_safety_003", "label": "SAFETY-003 (Isolated forklift_running Input)", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-003 (Isolated forklift_running Input)", "community": 39, "community_name": "Running-State Input Invariant", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 0}, {"id": "agents_safety_004", "label": "SAFETY-004 (Unknown Running State Never Grants Auth)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-004 (Unknown Running State Never Grants Auth)", "community": 40, "community_name": "Unknown State Fail-Closed", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 0}, {"id": "agents_safety_005", "label": "SAFETY-005 (Consumed Auth Not Revoked on Failure)", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-005 (Consumed Auth Not Revoked on Failure)", "community": 41, "community_name": "Consumed Auth Non-Revocation", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 0}, {"id": "agents_safety_008", "label": "SAFETY-008 (No OEM Interlock Bypass)", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-008 (No OEM Interlock Bypass)", "community": 42, "community_name": "OEM Interlock Non-Bypass", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 0}, {"id": "agents_safety_009", "label": "SAFETY-009 (No Direct GPIO High-Current Switching)", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-009 (No Direct GPIO High-Current Switching)", "community": 43, "community_name": "GPIO High-Current Restriction", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 0}, {"id": "agents_safety_010", "label": "SAFETY-010 (Disable Auth Start API in vehicle_prod)", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-010 (Disable Auth Start API in vehicle_prod)", "community": 44, "community_name": "Vehicle API Disablement", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 0}, {"id": "agents_safety_011", "label": "SAFETY-011 (Parallel-Only Supervisor Emergency Override)", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-011 (Parallel-Only Supervisor Emergency Override)", "community": 45, "community_name": "Parallel Supervisor Override", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 0}, {"id": "agents_safety_012", "label": "SAFETY-012 (Power Recovery Without Stale Auth)", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-012 (Power Recovery Without Stale Auth)", "community": 46, "community_name": "Safe Power Recovery Invariant", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 0}, {"id": "agents_safety_014", "label": "SAFETY-014 (No Fabricated Validation)", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-014 (No Fabricated Validation)", "community": 47, "community_name": "Evidence-Based Validation Rule", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 0}, {"id": "agents_safety_015", "label": "SAFETY-015 (Stop-Work Authority)", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "SAFETY-015 (Stop-Work Authority)", "community": 48, "community_name": "Stop-Work Safety Authority", "source_file": "AGENTS.md", "file_type": "rationale", "degree": 0}, {"id": "docs_final_documentation_audit_gate_a", "label": "Gate A (PH-00 Requirements Freeze)", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Gate A (PH-00 Requirements Freeze)", "community": 5, "community_name": "Gate A Audit Findings", "source_file": "docs/FINAL_DOCUMENTATION_AUDIT.md", "file_type": "concept", "degree": 1}, {"id": "docs_final_documentation_audit_conditional_pass", "label": "Conditional Pass Verdict", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Conditional Pass Verdict", "community": 5, "community_name": "Gate A Audit Findings", "source_file": "docs/FINAL_DOCUMENTATION_AUDIT.md", "file_type": "rationale", "degree": 2}, {"id": "docs_final_documentation_audit_high_001", "label": "HIGH-001 (Unapproved Baseline Status)", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "HIGH-001 (Unapproved Baseline Status)", "community": 5, "community_name": "Gate A Audit Findings", "source_file": "docs/FINAL_DOCUMENTATION_AUDIT.md", "file_type": "rationale", "degree": 2}, {"id": "docs_final_documentation_audit_high_002", "label": "HIGH-002 (Zero Executable Tests or Source Artifacts)", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "HIGH-002 (Zero Executable Tests or Source Artifacts)", "community": 5, "community_name": "Gate A Audit Findings", "source_file": "docs/FINAL_DOCUMENTATION_AUDIT.md", "file_type": "rationale", "degree": 1}, {"id": "docs_final_documentation_audit_low_001", "label": "LOW-001 (Multi-Prefix Test IDs)", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "LOW-001 (Multi-Prefix Test IDs)", "community": 51, "community_name": "Test ID Prefix Audit Note", "source_file": "docs/FINAL_DOCUMENTATION_AUDIT.md", "file_type": "concept", "degree": 0}, {"id": "readme_mod_aln", "label": "Face Preprocessing (MOD-ALN)", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Face Preprocessing (MOD-ALN)", "community": 56, "community_name": "Face Alignment Module", "source_file": "README.md", "file_type": "concept", "degree": 0}, {"id": "readme_mod_cam", "label": "Camera Manager (MOD-CAM)", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Camera Manager (MOD-CAM)", "community": 57, "community_name": "Camera Manager Module", "source_file": "README.md", "file_type": "concept", "degree": 0}, {"id": "readme_mod_enr", "label": "Enrollment Manager (MOD-ENR)", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Enrollment Manager (MOD-ENR)", "community": 58, "community_name": "Enrollment Manager Module", "source_file": "README.md", "file_type": "concept", "degree": 0}, {"id": "readme_mod_mon", "label": "Audit and Monitoring (MOD-MON)", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Audit and Monitoring (MOD-MON)", "community": 59, "community_name": "Audit & Monitoring Module", "source_file": "README.md", "file_type": "concept", "degree": 0}, {"id": "readme_mod_qua", "label": "Quality Assessment (MOD-QUA)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Quality Assessment (MOD-QUA)", "community": 60, "community_name": "Quality Assessment Module", "source_file": "README.md", "file_type": "concept", "degree": 0}, {"id": "readme_mod_sess", "label": "Session Manager (MOD-SESS)", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Session Manager (MOD-SESS)", "community": 61, "community_name": "Session Manager Module", "source_file": "README.md", "file_type": "concept", "degree": 0}, {"id": "docs_technical_specification_mod_aln", "label": "MOD-ALN Face Alignment & Preprocessing", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "MOD-ALN Face Alignment & Preprocessing", "community": 1, "community_name": "Vision & Persistence Modules", "source_file": "docs/TECHNICAL_SPECIFICATION.md", "file_type": "concept", "degree": 2}, {"id": "docs_technical_specification_mod_cam", "label": "MOD-CAM Camera Manager", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "MOD-CAM Camera Manager", "community": 1, "community_name": "Vision & Persistence Modules", "source_file": "docs/TECHNICAL_SPECIFICATION.md", "file_type": "concept", "degree": 1}, {"id": "docs_technical_specification_mod_det", "label": "MOD-DET Face Detection (YuNet Candidate)", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "MOD-DET Face Detection (YuNet Candidate)", "community": 1, "community_name": "Vision & Persistence Modules", "source_file": "docs/TECHNICAL_SPECIFICATION.md", "file_type": "concept", "degree": 2}, {"id": "docs_technical_specification_mod_enr", "label": "MOD-ENR Enrollment Service", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "MOD-ENR Enrollment Service", "community": 1, "community_name": "Vision & Persistence Modules", "source_file": "docs/TECHNICAL_SPECIFICATION.md", "file_type": "concept", "degree": 1}, {"id": "docs_technical_specification_mod_liv", "label": "MOD-LIV Liveness & Anti-Spoofing", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "MOD-LIV Liveness & Anti-Spoofing", "community": 1, "community_name": "Vision & Persistence Modules", "source_file": "docs/TECHNICAL_SPECIFICATION.md", "file_type": "concept", "degree": 2}, {"id": "docs_technical_specification_mod_qua", "label": "MOD-QUA Frame Quality Assessment", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "MOD-QUA Frame Quality Assessment", "community": 1, "community_name": "Vision & Persistence Modules", "source_file": "docs/TECHNICAL_SPECIFICATION.md", "file_type": "concept", "degree": 2}, {"id": "docs_technical_specification_mod_rec", "label": "MOD-REC Face Recognition (SFace Candidate)", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "MOD-REC Face Recognition (SFace Candidate)", "community": 1, "community_name": "Vision & Persistence Modules", "source_file": "docs/TECHNICAL_SPECIFICATION.md", "file_type": "concept", "degree": 3}, {"id": "docs_technical_specification_mod_repo", "label": "MOD-REPO Operator Repository & SQLite WAL/FULL", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "MOD-REPO Operator Repository & SQLite WAL/FULL", "community": 1, "community_name": "Vision & Persistence Modules", "source_file": "docs/TECHNICAL_SPECIFICATION.md", "file_type": "concept", "degree": 2}, {"id": "docs_technical_specification_mod_trk", "label": "MOD-TRK Face Tracking (track_id)", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "MOD-TRK Face Tracking (track_id)", "community": 1, "community_name": "Vision & Persistence Modules", "source_file": "docs/TECHNICAL_SPECIFICATION.md", "file_type": "concept", "degree": 3}, {"id": "docs_system_architecture_arch_doc", "label": "System Architecture (FG-ARCH-001 v1.1.1-provisional)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "System Architecture (FG-ARCH-001 v1.1.1-provisional)", "community": 10, "community_name": "Architecture, Spec & Test Docs", "source_file": "docs/SYSTEM_ARCHITECTURE.md", "file_type": "document", "degree": 2}, {"id": "docs_technical_specification_tech_spec", "label": "Technical Specification (FG-TECH-001 v1.0.1)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Technical Specification (FG-TECH-001 v1.0.1)", "community": 10, "community_name": "Architecture, Spec & Test Docs", "source_file": "docs/TECHNICAL_SPECIFICATION.md", "file_type": "document", "degree": 1}, {"id": "docs_testing_and_validation_test_strategy", "label": "Testing & Validation Strategy (v1.0.1)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Testing & Validation Strategy (v1.0.1)", "community": 10, "community_name": "Architecture, Spec & Test Docs", "source_file": "docs/TESTING_AND_VALIDATION.md", "file_type": "document", "degree": 1}, {"id": "docs_decisions_fg_dec_002", "label": "FG-DEC-002 Offline-First Local Operation", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FG-DEC-002 Offline-First Local Operation", "community": 15, "community_name": "Offline Operation Requirement", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 1}, {"id": "docs_prd_obj_02", "label": "OBJ-02 100% Offline Operation", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "OBJ-02 100% Offline Operation", "community": 15, "community_name": "Offline Operation Requirement", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 1}, {"id": "docs_decisions_fg_dec_004", "label": "FG-DEC-004 Same-Track Recognition & Liveness Binding", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FG-DEC-004 Same-Track Recognition & Liveness Binding", "community": 16, "community_name": "Same-Track Binding Decision", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 1}, {"id": "docs_prd_fr_024", "label": "FR-024 Same-Track Recognition & Liveness Binding", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FR-024 Same-Track Recognition & Liveness Binding", "community": 16, "community_name": "Same-Track Binding Decision", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 1}, {"id": "docs_decisions_fg_dec_006", "label": "FG-DEC-006 Start-Permission-Only Controller & Independent Expiry", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FG-DEC-006 Start-Permission-Only Controller & Independent Expiry", "community": 17, "community_name": "Start-Only Controller Expiry", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 1}, {"id": "docs_prd_fr_026", "label": "FR-026 Independent Controller Expiry Enforcement", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FR-026 Independent Controller Expiry Enforcement", "community": 17, "community_name": "Start-Only Controller Expiry", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 1}, {"id": "docs_decisions_fg_dec_007", "label": "FG-DEC-007 Isolated forklift_running 5-State Strategy", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FG-DEC-007 Isolated forklift_running 5-State Strategy", "community": 18, "community_name": "Isolated Running-State Input", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 1}, {"id": "docs_prd_fr_025", "label": "FR-025 Isolated forklift_running Input", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FR-025 Isolated forklift_running Input", "community": 18, "community_name": "Isolated Running-State Input", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 1}, {"id": "docs_decisions_fg_dec_008", "label": "FG-DEC-008 Preserve OEM Interlocks & Parallel Override", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FG-DEC-008 Preserve OEM Interlocks & Parallel Override", "community": 19, "community_name": "OEM Interlock Preservation", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 1}, {"id": "docs_prd_obj_06", "label": "OBJ-06 Industrial Electrical & Functional Safety", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "OBJ-06 Industrial Electrical & Functional Safety", "community": 19, "community_name": "OEM Interlock Preservation", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 1}, {"id": "docs_decisions_fg_dec_009", "label": "FG-DEC-009 Deterministic Auth & Disabled Prod Auth API", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FG-DEC-009 Deterministic Auth & Disabled Prod Auth API", "community": 20, "community_name": "Production Auth API Restriction", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 1}, {"id": "docs_prd_fr_029", "label": "FR-029 Disable Auth Start API in vehicle_prod", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FR-029 Disable Auth Start API in vehicle_prod", "community": 20, "community_name": "Production Auth API Restriction", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 1}, {"id": "docs_decisions_fg_dec_011", "label": "FG-DEC-011 Safe Shutdown & Hardware Auto-Restart", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FG-DEC-011 Safe Shutdown & Hardware Auto-Restart", "community": 21, "community_name": "Safe Shutdown & Auto-Restart", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 1}, {"id": "docs_prd_fr_028", "label": "FR-028 Automatic Raspberry Pi Restart After Safe Shutdown", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FR-028 Automatic Raspberry Pi Restart After Safe Shutdown", "community": 21, "community_name": "Safe Shutdown & Auto-Restart", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 1}, {"id": "docs_decisions_fg_dec_014", "label": "FG-DEC-014 Liveness Model Selection (OPEN)", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FG-DEC-014 Liveness Model Selection (OPEN)", "community": 22, "community_name": "Liveness Selection & Gate C", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 1}, {"id": "docs_implementation_plan_gate_c", "label": "Gate C AI Pipeline Readiness", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Gate C AI Pipeline Readiness", "community": 22, "community_name": "Liveness Selection & Gate C", "source_file": "docs/IMPLEMENTATION_PLAN.md", "file_type": "concept", "degree": 1}, {"id": "docs_implementation_plan_gate_e", "label": "Gate E Laptop Prototype Acceptance", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Gate E Laptop Prototype Acceptance", "community": 23, "community_name": "Laptop Prototype Acceptance", "source_file": "docs/IMPLEMENTATION_PLAN.md", "file_type": "concept", "degree": 1}, {"id": "docs_prd_obj_04", "label": "OBJ-04 Laptop Prototype Validation (Env A)", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "OBJ-04 Laptop Prototype Validation (Env A)", "community": 23, "community_name": "Laptop Prototype Acceptance", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 1}, {"id": "docs_technical_specification_mod_pwr", "label": "MOD-PWR Power Management & Auto-Restart", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "MOD-PWR Power Management & Auto-Restart", "community": 24, "community_name": "Power Recovery & Fault Matrix", "source_file": "docs/TECHNICAL_SPECIFICATION.md", "file_type": "concept", "degree": 1}, {"id": "docs_testing_and_validation_fault_injection", "label": "18-Scenario Fault Injection & Recovery Matrix", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "18-Scenario Fault Injection & Recovery Matrix", "community": 24, "community_name": "Power Recovery & Fault Matrix", "source_file": "docs/TESTING_AND_VALIDATION.md", "file_type": "concept", "degree": 1}, {"id": "docs_system_architecture_forklift_running_fsm", "label": "forklift_running 5-State Vehicle Model", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "forklift_running 5-State Vehicle Model", "community": 3, "community_name": "Authorization FSM & Safety Matrix", "source_file": "docs/SYSTEM_ARCHITECTURE.md", "file_type": "concept", "degree": 2}, {"id": "docs_system_architecture_parallel_override", "label": "Parallel-Only Supervisor Emergency Override & Intact OEM Interlocks", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Parallel-Only Supervisor Emergency Override & Intact OEM Interlocks", "community": 3, "community_name": "Authorization FSM & Safety Matrix", "source_file": "docs/SYSTEM_ARCHITECTURE.md", "file_type": "concept", "degree": 1}, {"id": "docs_system_architecture_vehicle_prod_api_restriction", "label": "POST /api/authentication/start Disabled in vehicle_prod", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "POST /api/authentication/start Disabled in vehicle_prod", "community": 3, "community_name": "Authorization FSM & Safety Matrix", "source_file": "docs/SYSTEM_ARCHITECTURE.md", "file_type": "concept", "degree": 1}, {"id": "docs_technical_specification_mod_auth", "label": "MOD-AUTH Deterministic Authorization Engine (11-State FSM)", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 32.5, "font": {"size": 12, "color": "#ffffff"}, "title": "MOD-AUTH Deterministic Authorization Engine (11-State FSM)", "community": 3, "community_name": "Authorization FSM & Safety Matrix", "source_file": "docs/TECHNICAL_SPECIFICATION.md", "file_type": "concept", "degree": 6}, {"id": "docs_technical_specification_mod_hal", "label": "MOD-HAL InterlockPort & SimulatorAdapter", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "MOD-HAL InterlockPort & SimulatorAdapter", "community": 3, "community_name": "Authorization FSM & Safety Matrix", "source_file": "docs/TECHNICAL_SPECIFICATION.md", "file_type": "concept", "degree": 3}, {"id": "docs_technical_specification_mod_sess", "label": "MOD-SESS Session Manager", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "MOD-SESS Session Manager", "community": 3, "community_name": "Authorization FSM & Safety Matrix", "source_file": "docs/TECHNICAL_SPECIFICATION.md", "file_type": "concept", "degree": 1}, {"id": "docs_testing_and_validation_safety_matrix", "label": "15-Rule Safety Validation Matrix (TEST-SAFE-001 to 015)", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 25.0, "font": {"size": 12, "color": "#ffffff"}, "title": "15-Rule Safety Validation Matrix (TEST-SAFE-001 to 015)", "community": 3, "community_name": "Authorization FSM & Safety Matrix", "source_file": "docs/TESTING_AND_VALIDATION.md", "file_type": "concept", "degree": 4}, {"id": "docs_decisions_fg_dec_028", "label": "FG-DEC-028 Supervisor Override Implementation (BLOCKED)", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "FG-DEC-028 Supervisor Override Implementation (BLOCKED)", "community": 4, "community_name": "Blocked Vehicle & OEM Decisions", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 2}, {"id": "docs_decisions_fg_dec_029", "label": "FG-DEC-029 Electric Forklift Compatibility (BLOCKED)", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "FG-DEC-029 Electric Forklift Compatibility (BLOCKED)", "community": 4, "community_name": "Blocked Vehicle & OEM Decisions", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 2}, {"id": "docs_decisions_fg_dec_035", "label": "FG-DEC-035 OEM & Safety Approvals for Vehicle Integration (BLOCKED)", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FG-DEC-035 OEM & Safety Approvals for Vehicle Integration (BLOCKED)", "community": 4, "community_name": "Blocked Vehicle & OEM Decisions", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 1}, {"id": "docs_implementation_plan_gate_h", "label": "Gate H Vehicle Integration Authorization", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "Gate H Vehicle Integration Authorization", "community": 4, "community_name": "Blocked Vehicle & OEM Decisions", "source_file": "docs/IMPLEMENTATION_PLAN.md", "file_type": "concept", "degree": 3}, {"id": "docs_prd_fr_027", "label": "FR-027 Parallel-Only Supervisor Emergency Override", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FR-027 Parallel-Only Supervisor Emergency Override", "community": 4, "community_name": "Blocked Vehicle & OEM Decisions", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 1}, {"id": "docs_prd_oq_19", "label": "OQ-19 Electric Forklift Compatibility", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "OQ-19 Electric Forklift Compatibility", "community": 4, "community_name": "Blocked Vehicle & OEM Decisions", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 1}, {"id": "docs_decisions_fg_dec_001", "label": "FG-DEC-001 Staged 4-Environment Deployment", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "FG-DEC-001 Staged 4-Environment Deployment", "community": 49, "community_name": "Four-Environment Rollout", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 0}, {"id": "docs_decisions_fg_dec_005", "label": "FG-DEC-005 YuNet + SFace Candidate Baselines & Dedicated PAD", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "FG-DEC-005 YuNet + SFace Candidate Baselines & Dedicated PAD", "community": 50, "community_name": "Candidate AI Model Baselines", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 0}, {"id": "docs_implementation_plan_gate_a", "label": "Gate A Documentation & Requirements Readiness", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Gate A Documentation & Requirements Readiness", "community": 52, "community_name": "Gate A Documentation Readiness", "source_file": "docs/IMPLEMENTATION_PLAN.md", "file_type": "concept", "degree": 0}, {"id": "docs_implementation_plan_gate_d", "label": "Gate D Authorization Readiness", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Gate D Authorization Readiness", "community": 53, "community_name": "Gate D Authorization Readiness", "source_file": "docs/IMPLEMENTATION_PLAN.md", "file_type": "concept", "degree": 0}, {"id": "docs_implementation_plan_gate_i", "label": "Gate I Final Release Approval", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Gate I Final Release Approval", "community": 54, "community_name": "Gate I Final Release", "source_file": "docs/IMPLEMENTATION_PLAN.md", "file_type": "concept", "degree": 0}, {"id": "docs_prd_obj_03", "label": "OBJ-03 Presentation Attack Prevention", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "OBJ-03 Presentation Attack Prevention", "community": 55, "community_name": "Presentation Attack Prevention", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 0}, {"id": "docs_decisions_fg_dec_022", "label": "FG-DEC-022 Controller Hardware & Expiry Timer (BLOCKED)", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FG-DEC-022 Controller Hardware & Expiry Timer (BLOCKED)", "community": 6, "community_name": "Blocked Bench Hardware Decisions", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 1}, {"id": "docs_decisions_fg_dec_023", "label": "FG-DEC-023 Isolated forklift_running Signal (BLOCKED)", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FG-DEC-023 Isolated forklift_running Signal (BLOCKED)", "community": 6, "community_name": "Blocked Bench Hardware Decisions", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 1}, {"id": "docs_implementation_plan_gate_g", "label": "Gate G Hardware-Bench Approval", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Gate G Hardware-Bench Approval", "community": 6, "community_name": "Blocked Bench Hardware Decisions", "source_file": "docs/IMPLEMENTATION_PLAN.md", "file_type": "concept", "degree": 2}, {"id": "docs_decisions_fg_dec_024", "label": "FG-DEC-024 Power-Mgmt Hardware & Backup Battery (OPEN)", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FG-DEC-024 Power-Mgmt Hardware & Backup Battery (OPEN)", "community": 7, "community_name": "Raspberry Pi Power & Gate F", "source_file": "docs/DECISIONS.md", "file_type": "concept", "degree": 1}, {"id": "docs_implementation_plan_gate_f", "label": "Gate F Raspberry Pi Readiness", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Gate F Raspberry Pi Readiness", "community": 7, "community_name": "Raspberry Pi Power & Gate F", "source_file": "docs/IMPLEMENTATION_PLAN.md", "file_type": "concept", "degree": 2}, {"id": "docs_prd_obj_05", "label": "OBJ-05 Raspberry Pi 5 Deployment (Env B)", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "OBJ-05 Raspberry Pi 5 Deployment (Env B)", "community": 7, "community_name": "Raspberry Pi Power & Gate F", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 1}, {"id": "docs_decisions_register", "label": "Engineering Decision Register (FG-DECISIONS v1.0.1)", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Engineering Decision Register (FG-DECISIONS v1.0.1)", "community": 8, "community_name": "PRD, Decisions & 19-Phase Plan", "source_file": "docs/DECISIONS.md", "file_type": "document", "degree": 1}, {"id": "docs_implementation_plan_roadmap", "label": "19-Phase Implementation Plan (PH-00 to PH-18)", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "19-Phase Implementation Plan (PH-00 to PH-18)", "community": 8, "community_name": "PRD, Decisions & 19-Phase Plan", "source_file": "docs/IMPLEMENTATION_PLAN.md", "file_type": "document", "degree": 1}, {"id": "docs_prd_forkliftguard_prd", "label": "ForkliftGuard PRD (v1.2.0)", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "ForkliftGuard PRD (v1.2.0)", "community": 8, "community_name": "PRD, Decisions & 19-Phase Plan", "source_file": "docs/PRD.md", "file_type": "document", "degree": 2}, {"id": "docs_prd_all_enrolled_matching", "label": "All-Enrolled Matching Before Active Status Check", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "All-Enrolled Matching Before Active Status Check", "community": 9, "community_name": "Operator Matching & Enrollment", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 1}, {"id": "docs_prd_obj_01", "label": "OBJ-01 Registered Active Operator Access Control", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "OBJ-01 Registered Active Operator Access Control", "community": 9, "community_name": "Operator Matching & Enrollment", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 2}, {"id": "docs_prd_unbounded_enrollment", "label": "Unbounded Operator Enrollment with Permanent Non-Reusable IDs", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Unbounded Operator Enrollment with Permanent Non-Reusable IDs", "community": 9, "community_name": "Operator Matching & Enrollment", "source_file": "docs/PRD.md", "file_type": "concept", "degree": 1}];
+const RAW_EDGES = [{"from": "docs_final_documentation_audit_document", "to": "agents_document", "label": "cites", "title": "cites [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_final_documentation_audit_document", "to": "readme_document", "label": "cites", "title": "cites [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "agents_document", "to": "agents_decisions_ref", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "agents_document", "to": "agents_implementation_plan_ref", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "agents_document", "to": "agents_prd_ref", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "agents_document", "to": "agents_system_architecture_ref", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "agents_document", "to": "agents_technical_specification_ref", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "agents_document", "to": "agents_testing_and_validation_ref", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "readme_document", "to": "agents_document", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_final_documentation_audit_low_002", "to": "readme_document", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_final_documentation_audit_med_002", "to": "agents_prd_ref", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_final_documentation_audit_med_001", "to": "agents_system_architecture_ref", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_final_documentation_audit_med_001", "to": "agents_technical_specification_ref", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "readme_mod_rec", "to": "readme_mod_liv", "label": "shares_data_with", "title": "shares_data_with [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "readme_mod_rec", "to": "readme_sface", "label": "conceptually_related_to", "title": "conceptually_related_to [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_final_documentation_audit_high_003", "to": "agents_env_d", "label": "conceptually_related_to", "title": "conceptually_related_to [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "readme_mod_trk", "to": "agents_safety_007", "label": "conceptually_related_to", "title": "conceptually_related_to [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_final_documentation_audit_gate_h", "to": "agents_safety_013", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "agents_agent_0", "to": "agents_mod_auth", "label": "conceptually_related_to", "title": "conceptually_related_to [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "agents_agent_1", "to": "agents_mod_auth", "label": "conceptually_related_to", "title": "conceptually_related_to [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "agents_mod_auth", "to": "agents_forkliftguard", "label": "conceptually_related_to", "title": "conceptually_related_to [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "agents_safety_001", "to": "agents_forkliftguard", "label": "rationale_for", "title": "rationale_for [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "readme_forkliftguard", "to": "agents_forkliftguard", "label": "semantically_similar_to", "title": "semantically_similar_to [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "agents_safety_006", "to": "agents_mod_auth", "label": "rationale_for", "title": "rationale_for [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "readme_mod_det", "to": "readme_yunet", "label": "conceptually_related_to", "title": "conceptually_related_to [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "readme_mod_hal", "to": "readme_simulator_adapter", "label": "conceptually_related_to", "title": "conceptually_related_to [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "readme_mod_repo", "to": "readme_sqlite_wal", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_final_documentation_audit_high_001", "to": "docs_final_documentation_audit_gate_a", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_final_documentation_audit_high_001", "to": "docs_final_documentation_audit_conditional_pass", "label": "rationale_for", "title": "rationale_for [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_final_documentation_audit_high_002", "to": "docs_final_documentation_audit_conditional_pass", "label": "rationale_for", "title": "rationale_for [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_technical_specification_mod_aln", "to": "docs_technical_specification_mod_rec", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_technical_specification_mod_qua", "to": "docs_technical_specification_mod_aln", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_technical_specification_mod_cam", "to": "docs_technical_specification_mod_det", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_technical_specification_mod_det", "to": "docs_technical_specification_mod_trk", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_technical_specification_mod_enr", "to": "docs_technical_specification_mod_repo", "label": "calls", "title": "calls [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_technical_specification_mod_liv", "to": "docs_technical_specification_mod_auth", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_technical_specification_mod_trk", "to": "docs_technical_specification_mod_liv", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_technical_specification_mod_trk", "to": "docs_technical_specification_mod_qua", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_technical_specification_mod_rec", "to": "docs_technical_specification_mod_repo", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_technical_specification_mod_rec", "to": "docs_technical_specification_mod_auth", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_technical_specification_tech_spec", "to": "docs_system_architecture_arch_doc", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_testing_and_validation_test_strategy", "to": "docs_system_architecture_arch_doc", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_prd_obj_02", "to": "docs_decisions_fg_dec_002", "label": "semantically_similar_to", "title": "semantically_similar_to [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_prd_fr_024", "to": "docs_decisions_fg_dec_004", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_prd_fr_026", "to": "docs_decisions_fg_dec_006", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_prd_fr_025", "to": "docs_decisions_fg_dec_007", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_prd_obj_06", "to": "docs_decisions_fg_dec_008", "label": "conceptually_related_to", "title": "conceptually_related_to [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_prd_fr_029", "to": "docs_decisions_fg_dec_009", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_prd_fr_028", "to": "docs_decisions_fg_dec_011", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_decisions_fg_dec_014", "to": "docs_implementation_plan_gate_c", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_prd_obj_04", "to": "docs_implementation_plan_gate_e", "label": "conceptually_related_to", "title": "conceptually_related_to [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_testing_and_validation_fault_injection", "to": "docs_technical_specification_mod_pwr", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_system_architecture_forklift_running_fsm", "to": "docs_technical_specification_mod_hal", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_system_architecture_forklift_running_fsm", "to": "docs_technical_specification_mod_auth", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_system_architecture_parallel_override", "to": "docs_testing_and_validation_safety_matrix", "label": "conceptually_related_to", "title": "conceptually_related_to [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_system_architecture_vehicle_prod_api_restriction", "to": "docs_testing_and_validation_safety_matrix", "label": "conceptually_related_to", "title": "conceptually_related_to [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_technical_specification_mod_auth", "to": "docs_technical_specification_mod_hal", "label": "calls", "title": "calls [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_testing_and_validation_safety_matrix", "to": "docs_technical_specification_mod_auth", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_technical_specification_mod_sess", "to": "docs_technical_specification_mod_auth", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_testing_and_validation_safety_matrix", "to": "docs_technical_specification_mod_hal", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_decisions_fg_dec_028", "to": "docs_implementation_plan_gate_h", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_prd_fr_027", "to": "docs_decisions_fg_dec_028", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_decisions_fg_dec_029", "to": "docs_implementation_plan_gate_h", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_prd_oq_19", "to": "docs_decisions_fg_dec_029", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_decisions_fg_dec_035", "to": "docs_implementation_plan_gate_h", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_decisions_fg_dec_022", "to": "docs_implementation_plan_gate_g", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_decisions_fg_dec_023", "to": "docs_implementation_plan_gate_g", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_decisions_fg_dec_024", "to": "docs_implementation_plan_gate_f", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_prd_obj_05", "to": "docs_implementation_plan_gate_f", "label": "conceptually_related_to", "title": "conceptually_related_to [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_decisions_register", "to": "docs_prd_forkliftguard_prd", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_prd_forkliftguard_prd", "to": "docs_implementation_plan_roadmap", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_prd_obj_01", "to": "docs_prd_all_enrolled_matching", "label": "conceptually_related_to", "title": "conceptually_related_to [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_prd_obj_01", "to": "docs_prd_unbounded_enrollment", "label": "conceptually_related_to", "title": "conceptually_related_to [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}];
+const LEGEND = [{"cid": 0, "color": "#4E79A7", "label": "Documentation Baseline &amp; Audit", "count": 12}, {"cid": 1, "color": "#F28E2B", "label": "Vision &amp; Persistence Modules", "count": 9}, {"cid": 2, "color": "#E15759", "label": "Core Auth &amp; Orchestration", "count": 7}, {"cid": 3, "color": "#76B7B2", "label": "Authorization FSM &amp; Safety Matrix", "count": 7}, {"cid": 4, "color": "#59A14F", "label": "Blocked Vehicle &amp; OEM Decisions", "count": 6}, {"cid": 5, "color": "#EDC948", "label": "Gate A Audit Findings", "count": 4}, {"cid": 6, "color": "#B07AA1", "label": "Blocked Bench Hardware Decisions", "count": 3}, {"cid": 7, "color": "#FF9DA7", "label": "Raspberry Pi Power &amp; Gate F", "count": 3}, {"cid": 8, "color": "#9C755F", "label": "PRD, Decisions &amp; 19-Phase Plan", "count": 3}, {"cid": 9, "color": "#BAB0AC", "label": "Operator Matching &amp; Enrollment", "count": 3}, {"cid": 10, "color": "#4E79A7", "label": "Architecture, Spec &amp; Test Docs", "count": 3}, {"cid": 11, "color": "#F28E2B", "label": "Recognition &amp; Liveness Engines", "count": 3}, {"cid": 12, "color": "#E15759", "label": "Vehicle Env D Hardware Blockers", "count": 2}, {"cid": 13, "color": "#76B7B2", "label": "Same-Track Binding &amp; Tracker", "count": 2}, {"cid": 14, "color": "#59A14F", "label": "Vehicle Testing Gate H", "count": 2}, {"cid": 15, "color": "#EDC948", "label": "Offline Operation Requirement", "count": 2}, {"cid": 16, "color": "#B07AA1", "label": "Same-Track Binding Decision", "count": 2}, {"cid": 17, "color": "#FF9DA7", "label": "Start-Only Controller Expiry", "count": 2}, {"cid": 18, "color": "#9C755F", "label": "Isolated Running-State Input", "count": 2}, {"cid": 19, "color": "#BAB0AC", "label": "OEM Interlock Preservation", "count": 2}, {"cid": 20, "color": "#4E79A7", "label": "Production Auth API Restriction", "count": 2}, {"cid": 21, "color": "#F28E2B", "label": "Safe Shutdown &amp; Auto-Restart", "count": 2}, {"cid": 22, "color": "#E15759", "label": "Liveness Selection &amp; Gate C", "count": 2}, {"cid": 23, "color": "#76B7B2", "label": "Laptop Prototype Acceptance", "count": 2}, {"cid": 24, "color": "#59A14F", "label": "Power Recovery &amp; Fault Matrix", "count": 2}, {"cid": 25, "color": "#EDC948", "label": "YuNet Face Detection", "count": 2}, {"cid": 26, "color": "#B07AA1", "label": "HAL &amp; Ignition Simulator", "count": 2}, {"cid": 27, "color": "#FF9DA7", "label": "SQLite WAL/FULL Persistence", "count": 2}, {"cid": 28, "color": "#9C755F", "label": "Agent 2 Vision Role", "count": 1}, {"cid": 29, "color": "#BAB0AC", "label": "Agent 3 Biometrics Role", "count": 1}, {"cid": 30, "color": "#4E79A7", "label": "Agent 4 Embedded Role", "count": 1}, {"cid": 31, "color": "#F28E2B", "label": "Agent 5 Database &amp; UI Role", "count": 1}, {"cid": 32, "color": "#E15759", "label": "Agent 6 QA &amp; Security Role", "count": 1}, {"cid": 33, "color": "#76B7B2", "label": "Agent 7 Adversarial Reviewer", "count": 1}, {"cid": 34, "color": "#59A14F", "label": "Agent 8 Release Auditor", "count": 1}, {"cid": 35, "color": "#EDC948", "label": "Environment A Laptop", "count": 1}, {"cid": 36, "color": "#B07AA1", "label": "Environment B Raspberry Pi", "count": 1}, {"cid": 37, "color": "#FF9DA7", "label": "Environment C Hardware Bench", "count": 1}, {"cid": 38, "color": "#9C755F", "label": "Controller Expiry Invariant", "count": 1}, {"cid": 39, "color": "#BAB0AC", "label": "Running-State Input Invariant", "count": 1}, {"cid": 40, "color": "#4E79A7", "label": "Unknown State Fail-Closed", "count": 1}, {"cid": 41, "color": "#F28E2B", "label": "Consumed Auth Non-Revocation", "count": 1}, {"cid": 42, "color": "#E15759", "label": "OEM Interlock Non-Bypass", "count": 1}, {"cid": 43, "color": "#76B7B2", "label": "GPIO High-Current Restriction", "count": 1}, {"cid": 44, "color": "#59A14F", "label": "Vehicle API Disablement", "count": 1}, {"cid": 45, "color": "#EDC948", "label": "Parallel Supervisor Override", "count": 1}, {"cid": 46, "color": "#B07AA1", "label": "Safe Power Recovery Invariant", "count": 1}, {"cid": 47, "color": "#FF9DA7", "label": "Evidence-Based Validation Rule", "count": 1}, {"cid": 48, "color": "#9C755F", "label": "Stop-Work Safety Authority", "count": 1}, {"cid": 49, "color": "#BAB0AC", "label": "Four-Environment Rollout", "count": 1}, {"cid": 50, "color": "#4E79A7", "label": "Candidate AI Model Baselines", "count": 1}, {"cid": 51, "color": "#F28E2B", "label": "Test ID Prefix Audit Note", "count": 1}, {"cid": 52, "color": "#E15759", "label": "Gate A Documentation Readiness", "count": 1}, {"cid": 53, "color": "#76B7B2", "label": "Gate D Authorization Readiness", "count": 1}, {"cid": 54, "color": "#59A14F", "label": "Gate I Final Release", "count": 1}, {"cid": 55, "color": "#EDC948", "label": "Presentation Attack Prevention", "count": 1}, {"cid": 56, "color": "#B07AA1", "label": "Face Alignment Module", "count": 1}, {"cid": 57, "color": "#FF9DA7", "label": "Camera Manager Module", "count": 1}, {"cid": 58, "color": "#9C755F", "label": "Enrollment Manager Module", "count": 1}, {"cid": 59, "color": "#BAB0AC", "label": "Audit &amp; Monitoring Module", "count": 1}, {"cid": 60, "color": "#4E79A7", "label": "Quality Assessment Module", "count": 1}, {"cid": 61, "color": "#F28E2B", "label": "Session Manager Module", "count": 1}];
+
+// HTML-escape helper — prevents XSS when injecting graph data into innerHTML
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// Build vis datasets
+const nodesDS = new vis.DataSet(RAW_NODES.map((n, i) => ({
+  id: n.id, label: n.label, color: n.color, size: n.size,
+  font: n.font, title: n.title,
+  // Fermat/golden-angle spiral seed positions (#3699): spreading nodes out
+  // before physics runs keeps avoidOverlap from computing near-zero-distance
+  // repulsion that blows the BarnesHut recursion into a stack overflow on large
+  // graphs. `i` is the map index — physics still settles small graphs identically.
+  x: 30 * Math.sqrt(i) * Math.cos(i * 2.4),
+  y: 30 * Math.sqrt(i) * Math.sin(i * 2.4),
+  community: n.community, community_name: n.community_name,
+  source_file: n.source_file, file_type: n.file_type, degree: n.degree,
+  member_count: n.member_count,
+})));
+
+const edgesDS = new vis.DataSet(RAW_EDGES.map((e, i) => ({
+  id: i, from: e.from, to: e.to,
+  label: '',
+  title: e.title,
+  dashes: e.dashes,
+  width: e.width,
+  color: e.color,
+  arrows: { to: { enabled: true, scaleFactor: 0.5 } },
+})));
+
+const container = document.getElementById('graph');
+const network = new vis.Network(container, { nodes: nodesDS, edges: edgesDS }, {
+  physics: {
+    enabled: true,
+    solver: 'forceAtlas2Based',
+    forceAtlas2Based: {
+      gravitationalConstant: -60,
+      centralGravity: 0.005,
+      springLength: 120,
+      springConstant: 0.08,
+      damping: 0.4,
+      avoidOverlap: 0.8,
+    },
+    stabilization: { iterations: 200, fit: true },
+  },
+  interaction: {
+    hover: true,
+    tooltipDelay: 100,
+    hideEdgesOnDrag: true,
+    navigationButtons: false,
+    keyboard: false,
+  },
+  nodes: { shape: 'dot', borderWidth: 1.5 },
+  edges: { smooth: { type: 'continuous', roundness: 0.2 }, selectionWidth: 3 },
+});
+
+// Theme toggle (#3894): Light / Dark / System, persisted in localStorage.
+const THEME_KEY = 'graphify-theme';
+const themeMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+let themeLabelColor = '#ffffff';  // matches the per-node font color set in Python
+function themePref() {
+  let p = null;
+  try { p = localStorage.getItem(THEME_KEY); } catch (e) {}
+  return (p === 'light' || p === 'dark' || p === 'system') ? p : null;
+}
+function applyTheme(pref) {
+  const t = pref === 'light' ? 'light' : (pref === 'system' && themeMQ && themeMQ.matches) ? 'light' : 'dark';
+  const root = document.documentElement;
+  if (!root) return;
+  root.setAttribute('data-theme', t);
+  document.querySelectorAll('[data-theme-choice]').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.themeChoice === (pref || 'dark')));
+  });
+  const labelColor = getComputedStyle(root).getPropertyValue('--node-label').trim();
+  if (labelColor && labelColor !== themeLabelColor) {
+    themeLabelColor = labelColor;
+    nodesDS.update(nodesDS.get().map(n => ({ id: n.id, font: Object.assign({}, n.font, { color: labelColor }) })));
+  }
+}
+document.querySelectorAll('[data-theme-choice]').forEach(b => {
+  b.addEventListener('click', () => {
+    const pref = b.dataset.themeChoice;
+    try { localStorage.setItem(THEME_KEY, pref); } catch (e) {}
+    applyTheme(pref);
+  });
+});
+if (themeMQ) {
+  const onSchemeChange = () => { if (themePref() === 'system') applyTheme('system'); };
+  if (themeMQ.addEventListener) themeMQ.addEventListener('change', onSchemeChange);
+  else if (themeMQ.addListener) themeMQ.addListener(onSchemeChange);
+}
+applyTheme(themePref());
+
+network.once('stabilizationIterationsDone', () => {
+  network.setOptions({ physics: { enabled: false } });
+});
+
+function showInfo(nodeId) {
+  const n = nodesDS.get(nodeId);
+  if (!n) return;
+  const neighborIds = network.getConnectedNodes(nodeId);
+  const neighborItems = neighborIds.map(nid => {
+    const nb = nodesDS.get(nid);
+    const color = nb ? nb.color.background : '#555';
+    return `<span class="neighbor-link" style="border-left-color:${esc(color)}" data-nid="${esc(nid)}">${esc(nb ? nb.label : nid)}</span>`;
+  }).join('');
+  const isMetaNode = !n.file_type && !n.source_file;
+  let html = `<div class="field"><b>${esc(n.label)}</b></div>`;
+  if (!isMetaNode) {
+    html += `<div class="field">Type: ${esc(n.file_type || 'unknown')}</div>`;
+  }
+  html += `<div class="field">Community: ${esc(n.community_name || '')}</div>`;
+  if (!isMetaNode) {
+    html += `<div class="field">Source: ${esc(n.source_file || '-')}</div>`;
+  } else if (n.member_count !== undefined && n.member_count !== null) {
+    html += `<div class="field">Members: ${esc(n.member_count)}</div>`;
+  }
+  html += `<div class="field">Degree: ${n.degree}</div>`;
+  if (neighborIds.length) {
+    html += `<div class="field" style="margin-top:8px;color:var(--text-2);font-size:11px">Neighbors (${neighborIds.length})</div><div id="neighbors-list">${neighborItems}</div>`;
+  }
+  document.getElementById('info-content').innerHTML = html;
+}
+
+function focusNode(nodeId) {
+  network.focus(nodeId, { scale: 1.4, animation: true });
+  network.selectNodes([nodeId]);
+  showInfo(nodeId);
+}
+
+// Neighbor links use a data attribute + one delegated listener rather than an
+// inline onclick. A node id/label sourced from a document or a scraped URL
+// (graphify add) can contain a double-quote; dropping the stringified id
+// unescaped into a quoted onclick both broke every link and allowed a hostile
+// source to inject an event handler into the local report (stored XSS, #1838).
+// esc() on data-nid keeps the value inside the attribute; the listener reads it
+// back verbatim. Bound to document so it survives the innerHTML rebuild that
+// recreates #neighbors-list on each showInfo().
+document.addEventListener('click', e => {
+  const el = e.target.closest('.neighbor-link');
+  if (el && el.dataset.nid !== undefined) focusNode(el.dataset.nid);
+});
+
+// Sidebar tooltips reuse vis-network's .vis-tooltip style and 100ms tooltipDelay.
+// Names get one only when CSS ellipsis truncates them (the full text is still in
+// the DOM); counts always get one, to say what the number is. Text is set with
+// textContent only (labels are untrusted). Delegated on document so rows rebuilt
+// later (search results, showInfo()) are covered.
+const sidebarTip = document.createElement('div');
+sidebarTip.className = 'vis-tooltip';
+sidebarTip.style.cssText = 'white-space: normal; max-width: 360px; overflow-wrap: break-word;';
+document.body.appendChild(sidebarTip);
+let sidebarTipTimer = null;
+let sidebarTipEl = null;    // element whose text the tooltip shows
+let sidebarTipZone = null;  // element the pointer must leave to hide it
+function hideSidebarTip() {
+  clearTimeout(sidebarTipTimer);
+  sidebarTip.style.visibility = 'hidden';
+  sidebarTip.textContent = '';
+  sidebarTipEl = sidebarTipZone = null;
+}
+document.addEventListener('mouseover', e => {
+  const zone = e.target.closest && e.target.closest('.legend-count, .legend-item, .search-item, .neighbor-link');
+  // Anywhere on a legend row except its count (dot, checkbox, gaps, padding)
+  // stands for the row's name, so moving within the row never re-triggers it.
+  const el = zone && zone.classList.contains('legend-item') ? zone.querySelector('.legend-label') : zone;
+  if (!el || el === sidebarTipEl) return;
+  hideSidebarTip();
+  const isCount = el.classList.contains('legend-count');
+  if (!isCount && el.scrollWidth <= el.clientWidth) return;
+  const text = isCount ? `${el.textContent} ${el.textContent === '1' ? 'node' : 'nodes'}` : el.textContent;
+  sidebarTipEl = el;
+  sidebarTipZone = zone;
+  const x = e.clientX, y = e.clientY;
+  sidebarTipTimer = setTimeout(() => {
+    sidebarTip.textContent = text;
+    sidebarTip.style.left = sidebarTip.style.top = '0px';  // measure at full max-width
+    sidebarTip.style.visibility = 'visible';
+    const w = sidebarTip.offsetWidth, h = sidebarTip.offsetHeight;
+    sidebarTip.style.left = Math.max(4, Math.min(x + 12, window.innerWidth - w - 4)) + 'px';
+    sidebarTip.style.top = (y + 16 + h > window.innerHeight ? Math.max(4, y - h - 8) : y + 16) + 'px';
+  }, 100);
+});
+document.addEventListener('mouseout', e => {
+  if (sidebarTipZone && !sidebarTipZone.contains(e.relatedTarget)) hideSidebarTip();
+});
+// A click rebuilds or hides the row (showInfo(), search pick) without a mouseout.
+document.addEventListener('mousedown', hideSidebarTip);
+
+// Track hovered node — hover detection is more reliable than click params
+let hoveredNodeId = null;
+network.on('hoverNode', params => {
+  hoveredNodeId = params.node;
+  container.style.cursor = 'pointer';
+});
+network.on('blurNode', () => {
+  hoveredNodeId = null;
+  container.style.cursor = 'default';
+});
+container.addEventListener('click', () => {
+  if (hoveredNodeId !== null) {
+    showInfo(hoveredNodeId);
+    network.selectNodes([hoveredNodeId]);
+  }
+});
+network.on('click', params => {
+  if (params.nodes.length > 0) {
+    showInfo(params.nodes[0]);
+  } else if (hoveredNodeId === null) {
+    document.getElementById('info-content').innerHTML = '<span class="empty">Click a node to inspect it</span>';
+  }
+});
+
+const searchInput = document.getElementById('search');
+const searchResults = document.getElementById('search-results');
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.toLowerCase().trim();
+  searchResults.innerHTML = '';
+  if (!q) { searchResults.style.display = 'none'; return; }
+  const matches = RAW_NODES.filter(n => n.label.toLowerCase().includes(q)).slice(0, 20);
+  if (!matches.length) { searchResults.style.display = 'none'; return; }
+  searchResults.style.display = 'block';
+  matches.forEach(n => {
+    const el = document.createElement('div');
+    el.className = 'search-item';
+    el.textContent = n.label;
+    el.style.borderLeft = `3px solid ${n.color.background}`;
+    el.style.paddingLeft = '8px';
+    el.onclick = () => {
+      network.focus(n.id, { scale: 1.5, animation: true });
+      network.selectNodes([n.id]);
+      showInfo(n.id);
+      searchResults.style.display = 'none';
+      searchInput.value = '';
+    };
+    searchResults.appendChild(el);
+  });
+});
+document.addEventListener('click', e => {
+  if (!searchResults.contains(e.target) && e.target !== searchInput)
+    searchResults.style.display = 'none';
+});
+
+const hiddenCommunities = new Set();
+
+const selectAllCb = document.getElementById('select-all-cb');
+
+function updateSelectAllState() {
+  syncLegendGroups();
+  const total = LEGEND.length;
+  const hidden = hiddenCommunities.size;
+  selectAllCb.checked = hidden === 0;
+  selectAllCb.indeterminate = hidden > 0 && hidden < total;
+}
+
+function toggleAllCommunities(hide, scope = document) {
+  const selected = new Set();
+  scope.querySelectorAll('.legend-item').forEach(item => {
+    selected.add(item.dataset.community);
+    hide ? item.classList.add('dimmed') : item.classList.remove('dimmed');
+  });
+  scope.querySelectorAll('.legend-cb').forEach(cb => {
+    cb.checked = !hide;
+  });
+  LEGEND.forEach(c => {
+    if (!selected.has(String(c.cid))) return;
+    if (hide) hiddenCommunities.add(c.cid); else hiddenCommunities.delete(c.cid);
+  });
+  const updates = RAW_NODES
+    .filter(n => scope === document || selected.has(String(n.community)))
+    .map(n => ({ id: n.id, hidden: hide }));
+  nodesDS.update(updates);
+  updateSelectAllState();
+}
+
+const legendEl = document.getElementById('legend');
+LEGEND.forEach(c => {
+  const item = document.createElement('div');
+  item.className = 'legend-item';
+  item.dataset.community = String(c.cid);
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.className = 'legend-cb';
+  cb.checked = true;
+  cb.addEventListener('change', (e) => {
+    e.stopPropagation();
+    if (cb.checked) {
+      hiddenCommunities.delete(c.cid);
+      item.classList.remove('dimmed');
+    } else {
+      hiddenCommunities.add(c.cid);
+      item.classList.add('dimmed');
+    }
+    const updates = RAW_NODES
+      .filter(n => n.community === c.cid)
+      .map(n => ({ id: n.id, hidden: !cb.checked }));
+    nodesDS.update(updates);
+    updateSelectAllState();
+  });
+  item.innerHTML = `<div class="legend-dot" style="background:${c.color}"></div>
+    <span class="legend-label">${c.label}</span>
+    <span class="legend-count">${c.count}</span>`;
+  item.prepend(cb);
+  item.onclick = (e) => {
+    if (e.target === cb) return;
+    cb.checked = !cb.checked;
+    cb.dispatchEvent(new Event('change'));
+  };
+  legendEl.appendChild(item);
+});
+enableLegendReordering(legendEl);
+enableLegendGrouping(legendEl, toggleAllCommunities);
+</script>
+<script>
+// Render hyperedges as shaded regions
+const hyperedges = [{"id": "architecture_safety_requirements", "label": "Seven Architecture & Safety PRD Additions", "nodes": ["docs_prd_fr_024", "docs_prd_fr_025", "docs_prd_fr_026", "docs_prd_fr_027", "docs_prd_fr_028", "docs_prd_fr_029", "docs_prd_oq_19"], "relation": "form", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "docs/PRD.md"}, {"id": "audit_blocking_findings", "label": "Audit Findings Gating Phase Progression", "nodes": ["docs_final_documentation_audit_high_001", "docs_final_documentation_audit_high_002", "docs_final_documentation_audit_high_003", "docs_final_documentation_audit_conditional_pass"], "relation": "form", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "docs/FINAL_DOCUMENTATION_AUDIT.md"}, {"id": "biometric_auth_modules", "label": "Biometric Recognition, Liveness & Session Modules", "nodes": ["readme_mod_enr", "readme_mod_rec", "readme_mod_liv", "readme_mod_sess", "agents_mod_auth"], "relation": "participate_in", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "README.md"}, {"id": "eight_step_vision_pipeline", "label": "8-Step Tracked Vision & Auth Pipeline", "nodes": ["docs_technical_specification_mod_cam", "docs_technical_specification_mod_det", "docs_technical_specification_mod_trk", "docs_technical_specification_mod_qua", "docs_technical_specification_mod_aln", "docs_technical_specification_mod_rec", "docs_technical_specification_mod_liv", "docs_technical_specification_mod_auth"], "relation": "participate_in", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "docs/TECHNICAL_SPECIFICATION.md"}, {"id": "safety_invariants_start_only_group", "label": "Start-Only & Running-State Safety Invariants", "nodes": ["agents_safety_001", "agents_safety_002", "agents_safety_003", "agents_safety_004", "agents_safety_005"], "relation": "form", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "AGENTS.md"}, {"id": "vehicle_integration_blockers", "label": "Blocked Vehicle Integration Decisions", "nodes": ["docs_decisions_fg_dec_022", "docs_decisions_fg_dec_023", "docs_decisions_fg_dec_028", "docs_decisions_fg_dec_029", "docs_decisions_fg_dec_035"], "relation": "participate_in", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "docs/DECISIONS.md"}, {"id": "vision_pipeline_modules", "label": "Computer Vision & Face Tracking Pipeline Modules", "nodes": ["readme_mod_cam", "readme_mod_det", "readme_mod_trk", "readme_mod_qua", "readme_mod_aln"], "relation": "participate_in", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "README.md"}];
+let showHulls = true;
+function toggleHulls(visible) {
+    showHulls = Boolean(visible);
+    if (typeof network !== 'undefined' && network && typeof network.redraw === 'function') {
+        network.redraw();
+    }
+}
+// afterDrawing passes ctx already transformed to network coordinate space.
+// Draw node positions raw — no manual pan/zoom/DPR math needed.
+
+// Andrew's monotone chain. Returns the hull in counter-clockwise order, which
+// is what the perimeter must be traced in. Collinear and duplicate points
+// collapse to the extremes, so degenerate member sets render as a segment
+// rather than a zero-area crossed path.
+function convexHull(pts) {
+    const p = pts.slice().sort((a, b) => (a.x - b.x) || (a.y - b.y));
+    if (p.length < 3) return p;
+    const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    const build = seq => {
+        const out = [];
+        for (const q of seq) {
+            while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], q) <= 0) out.pop();
+            out.push(q);
+        }
+        out.pop();
+        return out;
+    };
+    const hull = build(p).concat(build(p.slice().reverse()));
+    return hull.length >= 3 ? hull : p;
+}
+network.on('afterDrawing', function(ctx) {
+    if (!showHulls || !hyperedges.length) return;
+    const hullAlpha = Math.max(0.01, Math.min(0.12, 6 / hyperedges.length));
+    hyperedges.forEach(h => {
+        // Legend toggles only set `hidden` on nodes; getPositions() still
+        // returns them, so skip hidden members or their hull lingers.
+        const positions = h.nodes
+            .filter(nid => { const n = nodesDS.get(nid); return n && n.hidden !== true; })
+            .map(nid => network.getPositions([nid])[nid])
+            .filter(p => p !== undefined);
+        if (positions.length < 2) return;
+        ctx.save();
+        ctx.globalAlpha = hullAlpha;
+        ctx.fillStyle = '#6366f1';
+        ctx.strokeStyle = '#6366f1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        // Centroid and expanded hull in network coordinates.
+        // The perimeter must follow hull order, not h.nodes order: tracing the
+        // raw member order self-intersects whenever the layout does not happen
+        // to place members in angular order, filling as crossed wedges.
+        const cx = positions.reduce((s, p) => s + p.x, 0) / positions.length;
+        const cy = positions.reduce((s, p) => s + p.y, 0) / positions.length;
+        const hull = convexHull(positions);
+        const expanded = hull.map(p => ({
+            x: cx + (p.x - cx) * 1.15,
+            y: cy + (p.y - cy) * 1.15
+        }));
+        ctx.moveTo(expanded[0].x, expanded[0].y);
+        expanded.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 0.4;
+        ctx.stroke();
+        // Label
+        ctx.globalAlpha = 0.8;
+        ctx.fillStyle = '#4f46e5';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(h.label, cx, cy - 5);
+        ctx.restore();
+    });
+});
+</script>
+</body>
+</html>
