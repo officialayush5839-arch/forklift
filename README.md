@@ -225,10 +225,25 @@ flowchart TB
 ### Existing Repository Files
 ```text
 forklift/
-├── .gitignore                       # Excludes generated Graphify output, venvs, databases, biometrics, and secrets
+├── .env.example
+├── .gitignore                       # Excludes generated output, local models, databases, biometrics, and secrets
 ├── AGENTS.md                        # Agent governance and safety rules (v1.0.5)
 ├── README.md                        # Project overview and navigation entry point
-└── docs/
+├── pyproject.toml
+├── requirements.txt
+├── app/                             # Implemented Environment A software modules
+│   ├── camera/
+│   ├── database/
+│   ├── enrollment/
+│   ├── liveness/
+│   ├── recognition/
+│   └── vision/                      # Detection, tracking, quality, alignment, pipeline
+├── data/                            # Local runtime data; contents ignored
+├── deployment/                     # Deployment placeholder; hardware deployment remains gated
+├── models/                          # .gitkeep tracked; local model weights ignored
+├── scripts/                         # Webcam validation scripts for PH-04, PH-05, and PH-08
+├── tests/                           # Unit and integration tests for implemented modules
+└── docs/                            # Governing docs, phase records, and audit history
     ├── PRD.md                       # Product Requirements Document (v1.2.1)
     ├── SYSTEM_ARCHITECTURE.md       # System Architecture Document (v1.1.4-provisional)
     ├── TECHNICAL_SPECIFICATION.md   # Technical Specification (v1.0.4)
@@ -245,13 +260,17 @@ forklift/
     ├── PH00_CHANGE_REGISTER.md
     ├── PH00_EXECUTION_REPORT.md
     ├── PH00_FINAL_VERIFICATION.md
+    ├── PHASE_AUTHORIZATION_REGISTER.md
+    ├── phase-07/                    # PH-07 design, evidence, and review records
+    ├── phase-08/                    # PH-08 design, evidence, and review records
+    ├── phase-09/                    # PH-09 planning and design records
+    ├── phases/                      # PH-05 and PH-06 phase records
     └── audits/
         ├── FINAL_DOCUMENTATION_AUDIT.md
         ├── POST_AUDIT_CORRECTION_REPORT.md
         └── POST_CORRECTION_VERIFICATION_AUDIT.md
 ```
 
-*(Planned directories such as `app/`, `models/`, `tests/`, `scripts/`, `data/`, and `deployment/` are defined in [SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) Section 19 and have **not yet been created**.)*
 
 ---
 

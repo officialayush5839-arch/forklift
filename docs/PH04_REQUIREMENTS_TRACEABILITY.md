@@ -1,0 +1,9 @@
+# ForkliftGuard — PH-04 Requirements Traceability
+
+| Requirement / Decision | Design Component | Implementation File | Test ID | Evidence | Status |
+|---|---|---|---|---|---|
+| `FR-003` (`REQ-AI-001`, `TECH` Sec 5.2) | `MOD-DET` (`FaceDetector`) | `app/vision/detection.py`, `contracts.py` | `TEST-UNIT-DET-01` (`11` automated) + `TEST-AI-001` (real YuNet `face_detection_yunet_2023mar.onnx`) | [PH04_REAL_MODEL_VALIDATION_REPORT.md](PH04_REAL_MODEL_VALIDATION_REPORT.md) (`27` live detections, `DET_003` negative checks) | **`IMPLEMENTED AND VALIDATED`** |
+| `FR-024`, `FG-DEC-004` (`REQ-AI-002`, `TECH` Sec 5.3) | `MOD-TRK` (`FaceTracker`, `TrackingResult`) | `app/vision/tracking.py`, `contracts.py` | `TEST-UNIT-TRK-01`, `TEST-AI-002a/b` (`TEST-AI-002c` deferred to `PH-09`) | [PH04_TEST_EVIDENCE.md](PH04_TEST_EVIDENCE.md) (`5 passed` synthetic) | **`AUTOMATED VERIFIED (TEST-AI-002c DEFERRED)`** |
+| `TECH` Sec 5.1–5.3 Pipeline (`MOD-CAM -> MOD-DET -> MOD-TRK`) | `VisionPipeline` | `app/vision/pipeline.py` | `TEST-INT-012` (synthetic `PASS`; live webcam `588`-frame `0`/`1`/`2`-face `TEST A`–`C`, `E`–`H` `PASS`; `TEST D` 3+ `NOT RUN`) | [PH04_REAL_MODEL_VALIDATION_REPORT.md](PH04_REAL_MODEL_VALIDATION_REPORT.md) (`588` live frames `640x480`) | **`IMPLEMENTED AND VALIDATED`** |
+| `SAFETY-006`, `SAFETY-007`, `SAFETY-014`, `SAFETY-015` | SHA-256 + swap/loss/multi-face invalidation | `app/vision/detection.py`, `tracking.py` | `TEST-UNIT-DET-01`, `TRK-01`, `INT-012` | `75 passed`, `ruff`/`black`/`pip check` exit `0` | **`IMPLEMENTED AND VERIFIED`** |
+| `FG-DEC-012` (`PROPOSED`), `FG-DEC-015` (`OPEN`) | Provisional `DetectorConfig` / `TrackerConfig` | `app/vision/contracts.py`, `app/config.py` | `TEST-UNIT-DET-01`, `TRK-01` | Configurable provisional defaults; final calibration deferred to `PH-14` | **`DEFERRED / OPEN`** |

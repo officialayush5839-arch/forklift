@@ -1,0 +1,626 @@
+{
+  "timestamp_utc": "2026-12-27T09:08:54.489996+00:00",
+  "camera_index": 0,
+  "camera_resolution": [
+    640,
+    480
+  ],
+  "model_path": "models\\face_detection_yunet_2023mar.onnx",
+  "model_sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+  "cleanup_camera_online": false,
+  "cleanup_detector_ready": false,
+  "scenarios": [
+    {
+      "test_id": "PH05-CAM-01",
+      "frames": 950,
+      "read_failures": 0,
+      "valid_detections": 933,
+      "detection_errors": 0,
+      "quality_evaluated": 933,
+      "quality_passes": 192,
+      "quality_failures": 741,
+      "quality_reason_counts": {
+        "QUA_002": 735,
+        "QUA_004": 6
+      },
+      "alignment_passes": 192,
+      "alignment_failures": 0,
+      "alignment_error_counts": {},
+      "tracking_status_counts": {
+        "ACTIVE": 944,
+        "LOST": 6
+      },
+      "samples_marked": 0,
+      "resets": 0,
+      "metrics": {
+        "face_size_px": {
+          "count": 933,
+          "mean": 127.307,
+          "median": 120.0,
+          "p95": 183.0,
+          "min": 74.0,
+          "max": 259.0
+        },
+        "blur_score": {
+          "count": 933,
+          "mean": 59.612,
+          "median": 57.817,
+          "p95": 96.961,
+          "min": 13.666,
+          "max": 120.975
+        },
+        "brightness": {
+          "count": 933,
+          "mean": 94.903,
+          "median": 97.736,
+          "p95": 106.743,
+          "min": 53.775,
+          "max": 132.312
+        },
+        "contrast": {
+          "count": 933,
+          "mean": 27.426,
+          "median": 27.637,
+          "p95": 31.825,
+          "min": 17.679,
+          "max": 39.374
+        },
+        "roll_deg": {
+          "count": 933,
+          "mean": 1.083,
+          "median": 0.108,
+          "p95": 13.048,
+          "min": -30.379,
+          "max": 39.148
+        },
+        "yaw_asymmetry": {
+          "count": 933,
+          "mean": 0.072,
+          "median": 0.047,
+          "p95": 0.222,
+          "min": 0.0,
+          "max": 0.345
+        }
+      },
+      "latency_ms": {
+        "camera": {
+          "count": 950,
+          "mean": 35.853,
+          "median": 32.761,
+          "p95": 54.952,
+          "min": 2.061,
+          "max": 375.552
+        },
+        "detection": {
+          "count": 950,
+          "mean": 13.037,
+          "median": 14.46,
+          "p95": 18.421,
+          "min": 4.354,
+          "max": 36.351
+        },
+        "tracking": {
+          "count": 950,
+          "mean": 0.024,
+          "median": 0.027,
+          "p95": 0.039,
+          "min": 0.008,
+          "max": 0.931
+        },
+        "quality": {
+          "count": 933,
+          "mean": 0.673,
+          "median": 0.681,
+          "p95": 1.236,
+          "min": 0.165,
+          "max": 5.876
+        },
+        "alignment": {
+          "count": 192,
+          "mean": 0.757,
+          "median": 0.75,
+          "p95": 1.117,
+          "min": 0.255,
+          "max": 10.753
+        },
+        "total": {
+          "count": 950,
+          "mean": 49.902,
+          "median": 47.921,
+          "p95": 70.996,
+          "min": 8.227,
+          "max": 407.124
+        }
+      }
+    },
+    {
+      "test_id": "PH05-CAM-02",
+      "frames": 203,
+      "read_failures": 0,
+      "valid_detections": 203,
+      "detection_errors": 0,
+      "quality_evaluated": 203,
+      "quality_passes": 69,
+      "quality_failures": 134,
+      "quality_reason_counts": {
+        "QUA_004": 1,
+        "QUA_002": 133
+      },
+      "alignment_passes": 69,
+      "alignment_failures": 0,
+      "alignment_error_counts": {},
+      "tracking_status_counts": {
+        "ACTIVE": 203
+      },
+      "samples_marked": 0,
+      "resets": 0,
+      "metrics": {
+        "face_size_px": {
+          "count": 203,
+          "mean": 128.044,
+          "median": 121.0,
+          "p95": 148.0,
+          "min": 112.0,
+          "max": 164.0
+        },
+        "blur_score": {
+          "count": 203,
+          "mean": 72.303,
+          "median": 73.392,
+          "p95": 104.118,
+          "min": 30.275,
+          "max": 113.227
+        },
+        "brightness": {
+          "count": 203,
+          "mean": 103.256,
+          "median": 106.683,
+          "p95": 108.561,
+          "min": 85.71,
+          "max": 116.081
+        },
+        "contrast": {
+          "count": 203,
+          "mean": 31.992,
+          "median": 32.23,
+          "p95": 34.144,
+          "min": 27.956,
+          "max": 44.263
+        },
+        "roll_deg": {
+          "count": 203,
+          "mean": 0.626,
+          "median": 0.758,
+          "p95": 5.653,
+          "min": -14.742,
+          "max": 7.637
+        },
+        "yaw_asymmetry": {
+          "count": 203,
+          "mean": 0.064,
+          "median": 0.033,
+          "p95": 0.189,
+          "min": 0.0,
+          "max": 0.531
+        }
+      },
+      "latency_ms": {
+        "camera": {
+          "count": 203,
+          "mean": 36.467,
+          "median": 33.82,
+          "p95": 53.606,
+          "min": 6.929,
+          "max": 439.231
+        },
+        "detection": {
+          "count": 203,
+          "mean": 13.83,
+          "median": 14.904,
+          "p95": 18.761,
+          "min": 4.784,
+          "max": 27.595
+        },
+        "tracking": {
+          "count": 203,
+          "mean": 0.023,
+          "median": 0.028,
+          "p95": 0.041,
+          "min": 0.008,
+          "max": 0.051
+        },
+        "quality": {
+          "count": 203,
+          "mean": 0.682,
+          "median": 0.767,
+          "p95": 1.104,
+          "min": 0.219,
+          "max": 1.708
+        },
+        "alignment": {
+          "count": 69,
+          "mean": 0.751,
+          "median": 0.72,
+          "p95": 1.134,
+          "min": 0.272,
+          "max": 2.03
+        },
+        "total": {
+          "count": 203,
+          "mean": 51.444,
+          "median": 47.517,
+          "p95": 71.4,
+          "min": 12.805,
+          "max": 459.113
+        }
+      }
+    },
+    {
+      "test_id": "PH05-CAM-03",
+      "frames": 171,
+      "read_failures": 0,
+      "valid_detections": 171,
+      "detection_errors": 0,
+      "quality_evaluated": 171,
+      "quality_passes": 168,
+      "quality_failures": 3,
+      "quality_reason_counts": {
+        "QUA_002": 3
+      },
+      "alignment_passes": 168,
+      "alignment_failures": 0,
+      "alignment_error_counts": {},
+      "tracking_status_counts": {
+        "ACTIVE": 171
+      },
+      "samples_marked": 0,
+      "resets": 0,
+      "metrics": {
+        "face_size_px": {
+          "count": 171,
+          "mean": 120.93,
+          "median": 121.0,
+          "p95": 122.0,
+          "min": 118.0,
+          "max": 124.0
+        },
+        "blur_score": {
+          "count": 171,
+          "mean": 99.791,
+          "median": 100.483,
+          "p95": 108.91,
+          "min": 77.182,
+          "max": 113.33
+        },
+        "brightness": {
+          "count": 171,
+          "mean": 107.917,
+          "median": 107.899,
+          "p95": 108.434,
+          "min": 107.283,
+          "max": 108.883
+        },
+        "contrast": {
+          "count": 171,
+          "mean": 33.051,
+          "median": 33.069,
+          "p95": 33.916,
+          "min": 31.492,
+          "max": 34.606
+        },
+        "roll_deg": {
+          "count": 171,
+          "mean": 0.232,
+          "median": 0.295,
+          "p95": 1.738,
+          "min": -3.748,
+          "max": 2.302
+        },
+        "yaw_asymmetry": {
+          "count": 171,
+          "mean": 0.028,
+          "median": 0.03,
+          "p95": 0.046,
+          "min": 0.002,
+          "max": 0.055
+        }
+      },
+      "latency_ms": {
+        "camera": {
+          "count": 171,
+          "mean": 33.338,
+          "median": 31.783,
+          "p95": 52.069,
+          "min": 10.245,
+          "max": 61.562
+        },
+        "detection": {
+          "count": 171,
+          "mean": 14.368,
+          "median": 15.209,
+          "p95": 18.449,
+          "min": 4.995,
+          "max": 36.966
+        },
+        "tracking": {
+          "count": 171,
+          "mean": 0.024,
+          "median": 0.028,
+          "p95": 0.038,
+          "min": 0.008,
+          "max": 0.05
+        },
+        "quality": {
+          "count": 171,
+          "mean": 0.679,
+          "median": 0.823,
+          "p95": 1.032,
+          "min": 0.228,
+          "max": 1.202
+        },
+        "alignment": {
+          "count": 168,
+          "mean": 0.725,
+          "median": 0.791,
+          "p95": 1.146,
+          "min": 0.266,
+          "max": 1.428
+        },
+        "total": {
+          "count": 171,
+          "mean": 49.323,
+          "median": 47.735,
+          "p95": 68.463,
+          "min": 23.978,
+          "max": 78.166
+        }
+      }
+    },
+    {
+      "test_id": "PH05-CAM-04",
+      "frames": 330,
+      "read_failures": 0,
+      "valid_detections": 330,
+      "detection_errors": 0,
+      "quality_evaluated": 330,
+      "quality_passes": 301,
+      "quality_failures": 29,
+      "quality_reason_counts": {
+        "QUA_002": 27,
+        "QUA_004": 2
+      },
+      "alignment_passes": 277,
+      "alignment_failures": 24,
+      "alignment_error_counts": {
+        "ALN_001": 24
+      },
+      "tracking_status_counts": {
+        "ACTIVE": 330
+      },
+      "samples_marked": 0,
+      "resets": 0,
+      "metrics": {
+        "face_size_px": {
+          "count": 330,
+          "mean": 116.488,
+          "median": 117.0,
+          "p95": 122.0,
+          "min": 106.0,
+          "max": 124.0
+        },
+        "blur_score": {
+          "count": 330,
+          "mean": 95.441,
+          "median": 94.937,
+          "p95": 112.098,
+          "min": 66.063,
+          "max": 117.966
+        },
+        "brightness": {
+          "count": 330,
+          "mean": 100.731,
+          "median": 101.452,
+          "p95": 107.661,
+          "min": 90.386,
+          "max": 108.216
+        },
+        "contrast": {
+          "count": 330,
+          "mean": 32.592,
+          "median": 32.746,
+          "p95": 38.833,
+          "min": 25.282,
+          "max": 41.367
+        },
+        "roll_deg": {
+          "count": 330,
+          "mean": 1.653,
+          "median": 1.354,
+          "p95": 6.94,
+          "min": -3.955,
+          "max": 10.067
+        },
+        "yaw_asymmetry": {
+          "count": 330,
+          "mean": 0.204,
+          "median": 0.233,
+          "p95": 0.429,
+          "min": 0.0,
+          "max": 0.456
+        }
+      },
+      "latency_ms": {
+        "camera": {
+          "count": 330,
+          "mean": 34.299,
+          "median": 33.031,
+          "p95": 54.503,
+          "min": 7.131,
+          "max": 67.606
+        },
+        "detection": {
+          "count": 330,
+          "mean": 14.117,
+          "median": 15.093,
+          "p95": 18.722,
+          "min": 4.842,
+          "max": 31.782
+        },
+        "tracking": {
+          "count": 330,
+          "mean": 0.024,
+          "median": 0.028,
+          "p95": 0.038,
+          "min": 0.009,
+          "max": 0.074
+        },
+        "quality": {
+          "count": 330,
+          "mean": 0.648,
+          "median": 0.751,
+          "p95": 0.955,
+          "min": 0.202,
+          "max": 1.337
+        },
+        "alignment": {
+          "count": 277,
+          "mean": 0.723,
+          "median": 0.771,
+          "p95": 1.096,
+          "min": 0.251,
+          "max": 1.911
+        },
+        "total": {
+          "count": 330,
+          "mean": 49.927,
+          "median": 48.977,
+          "p95": 70.785,
+          "min": 20.8,
+          "max": 82.02
+        }
+      }
+    },
+    {
+      "test_id": "PH05-CAM-05",
+      "frames": 441,
+      "read_failures": 0,
+      "valid_detections": 441,
+      "detection_errors": 0,
+      "quality_evaluated": 441,
+      "quality_passes": 362,
+      "quality_failures": 79,
+      "quality_reason_counts": {
+        "QUA_002": 77,
+        "QUA_004": 2
+      },
+      "alignment_passes": 362,
+      "alignment_failures": 0,
+      "alignment_error_counts": {},
+      "tracking_status_counts": {
+        "ACTIVE": 441
+      },
+      "samples_marked": 2,
+      "resets": 1,
+      "metrics": {
+        "face_size_px": {
+          "count": 441,
+          "mean": 122.512,
+          "median": 121.0,
+          "p95": 132.0,
+          "min": 109.0,
+          "max": 134.0
+        },
+        "blur_score": {
+          "count": 441,
+          "mean": 88.164,
+          "median": 89.84,
+          "p95": 103.234,
+          "min": 51.02,
+          "max": 112.024
+        },
+        "brightness": {
+          "count": 441,
+          "mean": 101.806,
+          "median": 102.073,
+          "p95": 104.785,
+          "min": 98.922,
+          "max": 107.601
+        },
+        "contrast": {
+          "count": 441,
+          "mean": 32.725,
+          "median": 32.143,
+          "p95": 39.696,
+          "min": 28.2,
+          "max": 42.32
+        },
+        "roll_deg": {
+          "count": 441,
+          "mean": 0.787,
+          "median": 0.692,
+          "p95": 3.026,
+          "min": -6.169,
+          "max": 4.369
+        },
+        "yaw_asymmetry": {
+          "count": 441,
+          "mean": 0.088,
+          "median": 0.061,
+          "p95": 0.407,
+          "min": 0.0,
+          "max": 0.462
+        }
+      },
+      "latency_ms": {
+        "camera": {
+          "count": 441,
+          "mean": 34.691,
+          "median": 32.887,
+          "p95": 56.034,
+          "min": 9.429,
+          "max": 66.927
+        },
+        "detection": {
+          "count": 441,
+          "mean": 13.607,
+          "median": 14.702,
+          "p95": 18.051,
+          "min": 4.531,
+          "max": 34.486
+        },
+        "tracking": {
+          "count": 441,
+          "mean": 0.026,
+          "median": 0.029,
+          "p95": 0.041,
+          "min": 0.009,
+          "max": 0.281
+        },
+        "quality": {
+          "count": 441,
+          "mean": 0.705,
+          "median": 0.82,
+          "p95": 1.09,
+          "min": 0.224,
+          "max": 1.607
+        },
+        "alignment": {
+          "count": 362,
+          "mean": 0.741,
+          "median": 0.819,
+          "p95": 1.071,
+          "min": 0.25,
+          "max": 1.409
+        },
+        "total": {
+          "count": 441,
+          "mean": 49.843,
+          "median": 48.345,
+          "p95": 70.527,
+          "min": 18.993,
+          "max": 82.205
+        }
+      }
+    }
+  ]
+}

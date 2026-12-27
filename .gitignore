@@ -70,3 +70,5 @@ Thumbs.db
 *.swp
 
 graphify-out/
+models/*
+!models/.gitkeep
