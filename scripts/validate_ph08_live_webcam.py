@@ -57,6 +57,13 @@ def _has_minimum_trials(acc: dict[str, Any]) -> bool:
     return len(acc["marked_trials"]) >= MIN_TRIALS_PER_SCENARIO
 
 
+def _clear_last_observation(state: dict[str, Any], reason_code: str = "NO_EVIDENCE") -> None:
+    """Prevent trial marking from reusing a liveness result from an older frame/session."""
+    state["last_outcome"] = "NO_EVIDENCE"
+    state["last_conf"] = 0.0
+    state["last_reason"] = reason_code
+
+
 def _stats(values: list[float]) -> dict[str, float | int]:
     if not values:
         return {"count": 0, "mean": 0.0, "median": 0.0, "p95": 0.0, "min": 0.0, "max": 0.0}
@@ -95,9 +102,8 @@ def _new_scenario_acc(test_id: str) -> dict[str, Any]:
 def _finalize_scenario(acc: dict[str, Any]) -> dict[str, Any]:
     outcomes = acc["outcome_counts"]
     evaluated = acc["liveness_evaluated"]
-    test_id = acc["test_id"]
     summary: dict[str, Any] = {
-        "test_id": test_id,
+        "test_id": acc["test_id"],
         "frames": acc["frames"],
         "read_failures": acc["read_failures"],
         "valid_detections": acc["valid_detections"],
@@ -116,13 +122,6 @@ def _finalize_scenario(acc: dict[str, Any]) -> dict[str, Any]:
         "confidence": _stats(acc["confidence_scores"]),
         "liveness_latency_ms": _stats(acc["liveness_latency_ms"]),
     }
-    if evaluated > 0:
-        if test_id == "PH08-CAM-01":
-            false_rejects = evaluated - outcomes.get("LIVE_CANDIDATE", 0)
-            summary["smoke_bpcer"] = round(false_rejects / evaluated, 4)
-        elif test_id in {"PH08-CAM-02", "PH08-CAM-03", "PH08-CAM-04"}:
-            false_accepts = outcomes.get("LIVE_CANDIDATE", 0)
-            summary["smoke_apcer"] = round(false_accepts / evaluated, 4)
     return summary
 
 
@@ -207,6 +206,7 @@ def main() -> None:
                 trk.reset(state["session_id"])
                 pad_buf.clear()
                 liv.reset()
+                _clear_last_observation(state)
                 next_id, next_desc = SCENARIOS[state["scenario_idx"]]
                 print(f"Started {next_id}: {next_desc}")
             else:
@@ -215,9 +215,10 @@ def main() -> None:
         elif key == "r":
             state["session_counter"] += 1
             state["session_id"] = f"ph08-cam-{state['session_counter']:03d}"
-            trk.reset()
+            trk.reset(state["session_id"])
             pad_buf.clear()
             liv.reset()
+            _clear_last_observation(state)
             acc["resets"] += 1
             print(f"[{SCENARIOS[idx][0]}] Session reset -> {state['session_id']}")
         elif key == "space":
@@ -248,11 +249,15 @@ def main() -> None:
             frame = cam.read_frame(session_id=state["session_id"])
         except Exception:
             acc["read_failures"] += 1
+            pad_buf.clear()
+            _clear_last_observation(state, "CAMERA_READ_ERROR")
             root.after(30, tick)
             return
 
         if frame.capture_status != "OK" or frame.image_bgr is None:
             acc["read_failures"] += 1
+            pad_buf.clear()
+            _clear_last_observation(state, f"CAMERA_{frame.capture_status}")
             root.after(30, tick)
             return
 
@@ -268,6 +273,7 @@ def main() -> None:
                 trk_res = None
                 t_status = "LOCKED_OR_ERROR"
                 pad_buf.clear()
+                _clear_last_observation(state, "TRACKING_ERROR")
             acc["tracking_status_counts"][t_status] = (
                 acc["tracking_status_counts"].get(t_status, 0) + 1
             )
@@ -275,6 +281,10 @@ def main() -> None:
                 acc["valid_detections"] += 1
 
             liv_in = pad_buf.push(frame, trk_res) if trk_res is not None else None
+            if trk_res is not None and liv_in is None:
+                _clear_last_observation(state, trk_res.error_code or trk_res.session_status)
+            elif liv_in is not None and len(liv_in.frames) < 3:
+                _clear_last_observation(state, "LIV_002")
             if (
                 trk_res is not None
                 and trk_res.active_track is not None
@@ -322,6 +332,7 @@ def main() -> None:
         except DetectorError:
             acc["detection_errors"] += 1
             pad_buf.clear()
+            _clear_last_observation(state, "DETECTOR_ERROR")
 
         if vis is not None:
             hud_text = (
